@@ -1,3 +1,5 @@
-.dev.vars
+__pycache__/
+*.log
+nohup.out
 .wrangler/
 node_modules/

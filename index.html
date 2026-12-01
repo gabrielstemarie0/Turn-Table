@@ -3,50 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Versle: guess the song from one verse</title>
-<meta name="description" content="A daily verse with most words hidden. Every wrong guess reveals another word. One big pool of songs.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23e0a526'/%3E%3C/svg%3E">
+<title>Turn Table: guess the year, streams and views</title>
+<meta name="description" content="Five songs a day. Guess the release year, the Spotify streams and the YouTube views.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23161218'/%3E%3Ccircle cx='50' cy='50' r='16' fill='%23d8b98a'/%3E%3Ccircle cx='50' cy='50' r='3' fill='%23161218'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header>
-  <h1>Vers<span>le</span></h1>
-  <p class="sub">Guess the song from a verse. Each miss reveals another word.</p>
+  <div class="logo"><span class="vinyl" aria-hidden="true"></span><h1>Turn <span>Table</span></h1></div>
+  <p class="sub">Five songs. Guess the year, the Spotify streams and the YouTube views.</p>
   <div class="bar">
     <button id="help-btn" type="button">How to play</button>
-    <button id="mode-btn" type="button">Daily</button>
+    <button id="mode-btn" type="button" title="Switch between the daily puzzle and random practice">Daily</button>
   </div>
 </header>
 <main>
-  <div id="verse" aria-live="polite"></div>
-  <p id="meter"></p>
-  <form id="guess-form" autocomplete="off">
-    <div class="combo">
-      <input id="guess" type="text" placeholder="Search for a song…" aria-label="Guess a song" role="combobox" aria-expanded="false" aria-controls="options" spellcheck="false">
-      <ul id="options" role="listbox" hidden></ul>
+  <p id="progress" aria-live="polite"></p>
+  <section id="round" hidden>
+    <div class="deck">
+      <div class="platter" id="platter" aria-hidden="true">
+        <div class="record" id="record"><div class="grooves"></div><div class="sheen"></div><div class="label"><span id="label-num">1</span></div></div>
+      </div>
+      <div class="arm" id="arm" aria-hidden="true"><div class="arm-bar"></div><div class="arm-head"></div></div>
+      <div class="knob" aria-hidden="true"></div>
+      <button type="button" id="play" class="play" hidden aria-label="Play preview">&#9654;</button>
     </div>
-    <button type="submit" id="go">Guess</button>
-    <button type="button" id="skip">Skip</button>
-    <button type="button" id="giveup">Give up</button>
-  </form>
-  <p id="status" role="status" aria-live="polite"></p>
-  <ol id="log"></ol>
+    <div id="dots" aria-hidden="true"></div>
+    <div class="song"><h2 id="song-title"></h2><p id="song-artist"></p></div>
+    <form id="guess-form">
+      <div class="field">
+        <label for="year">Release year <output id="year-out" for="year"></output></label>
+        <input id="year" type="range" step="1">
+      </div>
+      <div class="field">
+        <label for="streams">Spotify streams <output id="streams-out" for="streams"></output></label>
+        <input id="streams" type="range" min="0" max="1000" step="1">
+        <div class="ticks" aria-hidden="true"><span>100M</span><span>1B</span><span>10B</span></div>
+      </div>
+      <div class="field">
+        <label for="views">YouTube views <output id="views-out" for="views"></output></label>
+        <input id="views" type="range" min="0" max="1000" step="1">
+        <div class="ticks" aria-hidden="true"><span>100M</span><span>1B</span><span>10B</span></div>
+      </div>
+      <button type="submit" id="lock">Lock in</button>
+    </form>
+    <div id="reveal" hidden>
+      <table>
+        <thead><tr><th></th><th>You</th><th>Actual</th><th>Points</th></tr></thead>
+        <tbody id="reveal-rows"></tbody>
+      </table>
+      <p id="round-total"></p>
+      <p id="audio-note" class="fine" role="status"></p>
+      <div class="actions">
+        <a id="listen-sp" class="btn" target="_blank" rel="noopener noreferrer">Listen on Spotify</a>
+        <a id="listen-yt" class="btn" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <button id="next" type="button">Next song</button>
+      </div>
+    </div>
+  </section>
   <section id="end" hidden>
+    <p id="end-kicker" class="kicker"></p>
+    <p id="end-score" aria-live="off"></p>
+    <div class="meter" aria-hidden="true"><i id="meter-fill"></i></div>
     <h2 id="end-title"></h2>
-    <p id="end-text"></p>
-    <div class="actions"><a id="listen-sp" class="btn" target="_blank" rel="noopener noreferrer">Listen on Spotify</a><a id="listen-yt" class="btn" target="_blank" rel="noopener noreferrer">YouTube</a><button id="share" type="button">Copy result</button><button id="again" type="button" hidden>Play another</button></div>
+    <ol id="end-list"></ol>
+    <div class="actions"><button id="share" type="button">Copy result</button><button id="again" type="button" hidden>Play again</button></div>
+    <p id="status" role="status" aria-live="polite"></p>
   </section>
 </main>
 <dialog id="help">
   <h2>How to play</h2>
-  <p>A verse from a song is shown with every word boxed out except one. Guess the song by searching the list.</p>
+  <p>You get five songs a day. For each one, set three sliders and lock in your guess.</p>
   <ul>
-    <li>Every wrong guess, or Skip, reveals another word.</li>
-    <li>You get 8 guesses, and a skip uses one. Fewer is better.</li>
-    <li>The daily verse changes at midnight local time, for everyone.</li>
-    <li>Practice mode gives a random verse.</li>
+    <li><b>Year</b>: the year the song first came out. The scale is 1950 to now, so a few years off still scores well.</li>
+    <li><b>Spotify streams</b> and <b>YouTube views</b>: use the sliders, which run from 100 million to 10 billion. Within 3% earns the full 1,000, being half or double the real number still earns about 60%, and being ten times off earns about 12%.</li>
+    <li>Each guess is worth up to 1,000 points, so a perfect day is 15,000.</li>
+    <li>The daily songs change at midnight local time. Practice mode gives five random songs.</li>
   </ul>
-  <p class="fine">Verses are provided by Musixmatch.</p>
+  <p class="fine">Song previews are 30-second clips from Apple. Streams and views are all-time totals from kworb.net, rounded, and grow every day, so they may be out of date. Years come from MusicBrainz.</p>
   <form method="dialog"><button>Got it</button></form>
 </dialog>
 <script src="data.js"></script>

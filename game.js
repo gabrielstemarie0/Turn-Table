@@ -1,7 +1,10 @@
 (() => {
+  // SONGS: [title, artist, year, spotifyStreams (millions), youtubeViews (millions), previewUrl]
+  const SONGS = (window.TURNTABLE || []).map(([title, artist, year, streams, views, preview]) => ({ title, artist, year, streams: streams * 1e6, views: views * 1e6, preview: preview || "" }));
+  const ROUNDS = 5, PER_METRIC = 1000;
+  const THIS_YEAR = new Date().getFullYear(), MIN_YEAR = 1950;
+  const LOG_MIN = 8, LOG_SPAN = 2; // sliders run 10^8 (100M) to 10^10 (10B)
   const $ = (id) => document.getElementById(id);
-  const input = $("guess"), list = $("options"), statusEl = $("status");
-  const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, "");
   const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const hash = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rng = (seed) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -9,142 +12,190 @@
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   };
-  const getJSON = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); };
 
-  // ---- song sources: "api" (Musixmatch via /api) or "local" (public-domain verses in data.js) ----
-  const LOCAL = (window.VERSLE || []).map(([t, o, v], id) => ({ id, t, o, v }));
-  const MAX_GUESSES = 8; // total guesses allowed; skips count too
-  let source = "api", catalog = [], puzzle = null, mode = "daily", order, shown, guesses, done, answer;
+  // ---- scoring ----
+  // Points fall off with distance as a share of each question's whole slider range, so wide ranges forgive more.
+  // 1000 * (1 - share)^3: a miss of 10% of the range keeps about 73%, 25% keeps about 42%, half the range keeps about 12%.
+  const EXACT_BAND = Math.log10(1.03); // streams/views within 3% of the real number count as exact
+  const forgiving = (share) => Math.round(PER_METRIC * Math.pow(Math.max(0, 1 - share), 3));
+  const scoreYear = (g, a) => forgiving(Math.abs(g - a) / (THIS_YEAR - MIN_YEAR));
+  const scoreLog = (g, a) => forgiving(Math.max(0, Math.abs(Math.log10(g / a)) - EXACT_BAND) / LOG_SPAN);
+  const fromSlider = (v) => Math.pow(10, LOG_MIN + (v / 1000) * LOG_SPAN);
+  const fmt = (n) => (n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : Math.round(n / 1e6).toLocaleString() + "M");
+  const tone = (p) => (p >= 800 ? "g" : p >= 400 ? "m" : "b");
+  const dot = (p) => (p >= 800 ? "🟩" : p >= 400 ? "🟨" : "🟥");
 
-  async function loadPuzzle(m) {
-    if (source === "api") {
-      const q = m === "daily" ? `mode=daily&day=${dayKey()}` : "mode=practice";
-      const d = await getJSON("/api/verse?" + q);
-      return { verse: d.verse, token: d.token };
+  // ---- picking five songs ----
+  function pick(seed) {
+    const r = rng(seed);
+    let best = null;
+    for (let tries = 0; tries < 300; tries++) {
+      const idx = [...SONGS.keys()];
+      for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      const chosen = [], artists = new Set();
+      for (const i of idx) {
+        const a = SONGS[i].artist.toLowerCase();
+        if (artists.has(a)) continue;
+        artists.add(a); chosen.push(i);
+        if (chosen.length === ROUNDS) break;
+      }
+      const ys = chosen.map((i) => SONGS[i].year);
+      best = chosen;
+      if (Math.max(...ys) - Math.min(...ys) >= 25) break; // want a spread of eras
     }
-    const s = m === "daily" ? LOCAL[hash("versle-" + dayKey()) % LOCAL.length] : LOCAL[Math.floor(Math.random() * LOCAL.length)];
-    return { verse: s.v, song: s };
+    return best;
   }
-  async function check(g, reveal) {
-    if (source === "api") return getJSON(`/api/check?token=${encodeURIComponent(puzzle.token)}&guess=${g ? g.id : -1}${reveal ? "&reveal=1" : ""}`);
-    const a = puzzle.song, ok = g && g.id === a.id;
-    return { correct: !!ok, answer: ok || reveal ? { title: a.t, artist: a.o, id: a.id } : undefined };
-  }
-  const songs = () => (source === "api" ? catalog : LOCAL.map((s) => ({ id: s.id, t: s.t, o: s.o })));
 
-  // ---- game state ----
-  function shuffleOrder(n, seed) {
-    const r = rng(seed), idx = [...Array(n).keys()];
-    for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-    return idx;
-  }
-  async function start(m) {
-    mode = m; $("mode-btn").textContent = m === "daily" ? "Daily" : "Practice";
-    guesses = []; done = false; answer = null; shown = 1; input.disabled = true; $("end").hidden = true;
-    $("again").hidden = m === "daily"; statusEl.textContent = "Loading verse…"; $("verse").innerHTML = ""; $("log").innerHTML = "";
-    try { puzzle = await loadPuzzle(m); } catch { statusEl.textContent = "Couldn't load a verse. Try again in a moment."; return; }
-    statusEl.textContent = ""; input.disabled = false;
-    const words = puzzle.verse.split(/\s+/);
-    order = shuffleOrder(words.length, hash(puzzle.verse));
+  // ---- state ----
+  let mode = "daily", songs = [], results = [], round = 0, revealed = false;
+  const dayState = () => store.get("tt-daily");
+  function saveDaily() { if (mode === "daily") store.set("tt-daily", { day: dayKey(), results }); }
+
+  function start(m) {
+    stopAudio(); mode = m; $("mode-btn").textContent = m === "daily" ? "Daily" : "Practice";
+    const seed = m === "daily" ? hash("turntable-" + dayKey()) : Math.floor(Math.random() * 2 ** 31);
+    songs = pick(seed).map((i) => SONGS[i]); results = []; round = 0; revealed = false;
+    $("end").hidden = true; $("again").hidden = m === "daily"; $("status").textContent = "";
     if (m === "daily") {
-      const sv = store.get("vs-daily");
-      if (sv && sv.day === dayKey()) { guesses = sv.g; shown = 1 + guesses.length; if (sv.answer) { answer = sv.answer; done = true; } }
+      const sv = dayState();
+      if (sv && sv.day === dayKey() && Array.isArray(sv.results)) results = sv.results.slice(0, ROUNDS);
     }
-    draw(); renderLog(); if (done) showEnd(true);
+    round = results.length;
+    if (round >= ROUNDS) return showEnd();
+    showRound(false);
   }
-  function draw() {
-    const words = puzzle.verse.split(/\s+/), open = new Set(order.slice(0, Math.min(shown, words.length)));
-    if (done) words.forEach((_, i) => open.add(i));
-    const v = $("verse"); v.innerHTML = "";
-    words.forEach((w, i) => {
-      const s = document.createElement("span"); s.className = "w " + (open.has(i) ? "show" : "box");
-      s.textContent = open.has(i) ? w : "█".repeat(Math.max(2, Math.min(w.length, 9)));
-      if (!open.has(i)) s.setAttribute("aria-label", "hidden word");
-      v.appendChild(s);
+
+  const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, REDUCED ? 0 : ms));
+  function drawDots() {
+    const d = $("dots"); d.innerHTML = "";
+    for (let i = 0; i < ROUNDS; i++) { const e = document.createElement("i"); e.className = i < round ? "done" : i === round ? "now" : ""; d.appendChild(e); }
+  }
+  function showRound(animate) {
+    const s = songs[round]; revealed = false;
+    $("label-num").textContent = round + 1; drawDots();
+    const rec = $("record"); rec.className = "record" + (animate ? " drop" : "");
+    $("arm").classList.remove("down"); setTimeout(() => $("arm").classList.add("down"), animate ? 500 : 60);
+    $("round").hidden = false; $("end").hidden = true; $("reveal").hidden = true;
+    $("guess-form").hidden = false;
+    $("progress").textContent = `Song ${round + 1} of ${ROUNDS}`;
+    $("song-title").textContent = s.title; $("song-artist").textContent = s.artist;
+    const y = $("year"); y.min = MIN_YEAR; y.max = THIS_YEAR; y.value = Math.round((MIN_YEAR + THIS_YEAR) / 2);
+    $("streams").value = 500; $("views").value = 500; syncOutputs();
+  }
+  function syncOutputs() {
+    $("year-out").textContent = $("year").value;
+    $("streams-out").textContent = fmt(fromSlider(+$("streams").value));
+    $("views-out").textContent = fmt(fromSlider(+$("views").value));
+  }
+
+  function lock() {
+    if (revealed) return; revealed = true;
+    const s = songs[round];
+    const g = { year: +$("year").value, streams: fromSlider(+$("streams").value), views: fromSlider(+$("views").value) };
+    const pts = { year: scoreYear(g.year, s.year), streams: scoreLog(g.streams, s.streams), views: scoreLog(g.views, s.views) };
+    results.push({ g, pts }); saveDaily();
+    $("arm").classList.remove("down"); $("record").classList.add("fast"); setTimeout(() => $("record").classList.remove("fast"), 700);
+    $("guess-form").hidden = true; $("reveal").hidden = false;
+    const rows = [["Year", g.year, s.year, pts.year], ["Spotify streams", fmt(g.streams), fmt(s.streams), pts.streams], ["YouTube views", fmt(g.views), fmt(s.views), pts.views]];
+    $("reveal-rows").innerHTML = "";
+    rows.forEach(([label, you, actual, p]) => {
+      const tr = document.createElement("tr");
+      [label, you, actual].forEach((t) => { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); });
+      const td = document.createElement("td"); td.className = "pts " + tone(p); td.textContent = "+" + p; tr.appendChild(td);
+      $("reveal-rows").appendChild(tr);
     });
-    $("meter").textContent = done ? "" : `Guess ${guesses.length + 1} of ${MAX_GUESSES} · ${Math.min(shown, words.length)} of ${words.length} words shown`;
-  }
-  function renderLog() {
-    const ol = $("log"); ol.innerHTML = "";
-    guesses.slice().reverse().forEach((g) => {
-      const li = document.createElement("li"); li.className = g.skip ? "skip" : "";
-      li.className = g.skip ? "skip" : g.win ? "win" : "";
-      li.textContent = g.skip ? "Skipped" : (g.win ? "✓ " : "✗ ") + g.t + (g.o ? " - " + g.o : ""); ol.appendChild(li);
-    });
-  }
-  function save() { if (mode === "daily") store.set("vs-daily", { day: dayKey(), g: guesses, answer }); }
-  function showEnd(restore, gaveUp) {
-    done = true; input.disabled = true; $("end").hidden = false; draw();
-    const n = guesses.length;
-    $("end-title").textContent = gaveUp === "out" ? "Out of guesses" : gaveUp ? "Better luck next time" : "You got it!";
-    $("end-text").textContent = `${answer.title} - ${answer.artist}` + (gaveUp ? "" : ` · solved in ${n} of ${MAX_GUESSES}`);
-    const q = encodeURIComponent(`${answer.title} ${answer.artist}`);
+    $("round-total").textContent = `This song: ${pts.year + pts.streams + pts.views} of ${PER_METRIC * 3}`;
+    const q = encodeURIComponent(`${s.title} ${s.artist}`);
     $("listen-sp").href = "https://open.spotify.com/search/" + q;
     $("listen-yt").href = "https://www.youtube.com/results?search_query=" + q;
-    if (!restore) save();
-  }
-  async function submit(s) {
-    if (done) return;
-    if (!s) { statusEl.textContent = "Pick a song from the list."; return; }
-    input.value = ""; render(); statusEl.textContent = "";
-    let r; try { r = await check(s); } catch { statusEl.textContent = "Couldn't check that guess. Try again."; return; }
-    if (r.correct) { answer = r.answer; guesses.push({ id: s.id, t: s.t, o: s.o, win: true }); renderLog(); showEnd(false); return; }
-    guesses.push({ id: s.id, t: s.t, o: s.o }); shown++; save(); draw(); renderLog();
-    if (guesses.length >= MAX_GUESSES) await giveUp("out");
-  }
-  async function skip() { if (done) return; guesses.push({ skip: true }); shown++; save(); draw(); renderLog(); if (guesses.length >= MAX_GUESSES) await giveUp("out"); }
-  async function giveUp(why) {
-    if (done) return;
-    try { const r = await check(null, true); answer = r.answer; save(); showEnd(false, why === "out" ? "out" : true); } catch { statusEl.textContent = "Couldn't reveal the answer. Try again."; }
+    $("next").textContent = round === ROUNDS - 1 ? "See results" : "Next song";
+    offerPreview(s);
   }
 
-  // ---- search box ----
-  let matches = [], sel = -1;
-  function render() {
-    const q = norm(input.value.trim()), used = new Set(guesses.map((g) => g.id));
-    matches = q ? songs().filter((c) => !used.has(c.id) && (norm(c.t).includes(q) || norm(c.o).includes(q)))
-      .sort((a, b) => (norm(a.t).startsWith(q) ? 0 : 1) - (norm(b.t).startsWith(q) ? 0 : 1) || a.t.localeCompare(b.t)).slice(0, 8) : [];
-    list.innerHTML = ""; sel = matches.length ? 0 : -1;
-    matches.forEach((m, i) => {
-      const li = document.createElement("li"); li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === sel);
-      li.innerHTML = "<span></span>"; li.firstChild.textContent = m.t + " - " + m.o;
-      li.addEventListener("mousedown", (e) => { e.preventDefault(); submit(m); });
-      list.appendChild(li);
+  const total = (r) => r.pts.year + r.pts.streams + r.pts.views;
+  function showEnd() {
+    stopAudio();
+    $("round").hidden = true; $("end").hidden = false; $("progress").textContent = "";
+    const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
+    $("end-title").textContent = sum >= max * 0.8 ? "Golden record" : sum >= max * 0.6 ? "Platinum" : sum >= max * 0.4 ? "Gold" : "Back to the crate";
+    $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
+    const out = $("end-score"), fill = $("meter-fill"), pct = sum / max;
+    const finalText = () => { out.textContent = ""; out.append(sum.toLocaleString(), " "); const m = document.createElement("small"); m.textContent = "/ " + max.toLocaleString(); out.appendChild(m); };
+    out.setAttribute("aria-label", `${sum.toLocaleString()} out of ${max.toLocaleString()}`);
+    if (REDUCED || sum === 0) { finalText(); fill.style.width = pct * 100 + "%"; }
+    else {
+      const t0 = performance.now(), dur = 1500;
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); // ease out
+        out.textContent = ""; out.append(Math.round(sum * e).toLocaleString(), " ");
+        const m = document.createElement("small"); m.textContent = "/ " + max.toLocaleString(); out.appendChild(m);
+        fill.style.width = pct * e * 100 + "%";
+        if (k < 1) requestAnimationFrame(step); else finalText();
+      };
+      fill.style.width = "0%"; requestAnimationFrame(step);
+    }
+    const ol = $("end-list"); ol.innerHTML = "";
+    results.forEach((r, i) => {
+      const li = document.createElement("li"), s = songs[i];
+      const a = document.createElement("span"); a.textContent = `${s.title} - ${s.artist}`;
+      const b = document.createElement("span"); b.textContent = `${dot(r.pts.year)}${dot(r.pts.streams)}${dot(r.pts.views)} ${total(r).toLocaleString()}`;
+      li.append(a, b); ol.appendChild(li);
     });
-    list.hidden = !matches.length; input.setAttribute("aria-expanded", !list.hidden);
   }
-  function highlight(d) {
-    if (!matches.length) return; sel = (sel + d + matches.length) % matches.length;
-    [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === sel));
+
+  $("guess-form").addEventListener("submit", (e) => { e.preventDefault(); lock(); });
+  ["year", "streams", "views"].forEach((id) => $(id).addEventListener("input", syncOutputs));
+  // ---- 30-second preview player on the turntable ----
+  let audio = null;
+  const playBtn = $("play");
+  function setPlaying(on) {
+    playBtn.innerHTML = on ? "&#10074;&#10074;" : "&#9654;";
+    playBtn.setAttribute("aria-label", (on ? "Pause" : "Play") + " preview of " + (songs[round] ? songs[round].title : "the song"));
+    $("arm").classList.toggle("down", on);
   }
-  input.addEventListener("input", render);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown") { e.preventDefault(); highlight(1); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); highlight(-1); }
-    else if (e.key === "Escape") list.hidden = true;
+  function stopAudio() {
+    if (audio) { audio.pause(); audio.src = ""; audio = null; }
+    playBtn.hidden = true; playBtn.style.setProperty("--p", "0deg"); setPlaying(false); $("audio-note").textContent = "";
+  }
+  function offerPreview(s) {
+    stopAudio();
+    if (!s.preview) { $("audio-note").textContent = "No preview available for this song. Try the Spotify or YouTube buttons."; return; }
+    playBtn.hidden = false; setPlaying(false);
+    playBtn.classList.remove("pop"); void playBtn.offsetWidth; playBtn.classList.add("pop");
+    $("audio-note").textContent = "Tap the play button on the record to hear a 30-second preview.";
+  }
+  playBtn.addEventListener("click", async () => {
+    const s = songs[round]; if (!s || !s.preview) return;
+    if (!audio) {
+      const a = (audio = new Audio(s.preview));
+      audio.addEventListener("timeupdate", () => { if (audio === a && audio.duration) playBtn.style.setProperty("--p", (audio.currentTime / audio.duration) * 360 + "deg"); });
+      audio.addEventListener("ended", () => { if (audio !== a) return; playBtn.style.setProperty("--p", "0deg"); setPlaying(false); audio = null; });
+      audio.addEventListener("error", () => { if (audio !== a) return; $("audio-note").textContent = "The preview couldn't load. Try the Spotify or YouTube buttons."; setPlaying(false); audio = null; });
+    }
+    if (audio.paused) { try { await audio.play(); setPlaying(true); $("audio-note").textContent = "Preview courtesy of Apple."; } catch { $("audio-note").textContent = "The preview couldn't play. Try the Spotify or YouTube buttons."; setPlaying(false); } }
+    else { audio.pause(); setPlaying(false); }
   });
-  input.addEventListener("blur", () => setTimeout(() => (list.hidden = true), 100));
-  $("guess-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const q = norm(input.value.trim());
-    submit(songs().find((c) => norm(c.t) === q && !guesses.some((g) => g.id === c.id)) || matches[sel]);
+
+  let turning = false;
+  $("next").addEventListener("click", async () => {
+    if (turning) return; turning = true; stopAudio();
+    if (round + 1 >= ROUNDS) { round++; turning = false; return showEnd(); }
+    $("platter").classList.add("turning"); $("record").className = "record eject";
+    await wait(450); round++; showRound(true);
+    await wait(500); $("platter").classList.remove("turning"); turning = false;
   });
-  $("skip").addEventListener("click", skip);
-  $("giveup").addEventListener("click", () => giveUp());
   $("help-btn").addEventListener("click", () => $("help").showModal());
   $("mode-btn").addEventListener("click", () => start(mode === "daily" ? "practice" : "daily"));
   $("again").addEventListener("click", () => start("practice"));
   $("share").addEventListener("click", async () => {
-    const n = guesses.length, won = guesses.length && guesses.at(-1).win, text = `Versle ${mode === "daily" ? dayKey() : "(practice)"} ${won ? n : "X"}/${MAX_GUESSES}\n${"🟥".repeat(won ? n - 1 : n)}${won ? "🟩" : ""}`;
-    try { await navigator.clipboard.writeText(text); statusEl.textContent = "Copied!"; } catch { statusEl.textContent = text; }
+    const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
+    const text = `Turn Table ${mode === "daily" ? dayKey() : "(practice)"} ${sum.toLocaleString()}/${max.toLocaleString()}\n` +
+      results.map((r) => dot(r.pts.year) + dot(r.pts.streams) + dot(r.pts.views)).join("\n");
+    try { await navigator.clipboard.writeText(text); $("status").textContent = "Copied!"; } catch { $("status").textContent = text; }
   });
 
-  // ---- boot: use the API when it is configured, otherwise fall back to local public-domain verses ----
-  (async () => {
-    try { catalog = (await getJSON("catalog.json")).map(([t, o], id) => ({ id, t, o })); await getJSON("/api/status"); source = "api"; }
-    catch { source = "local"; }
-    if (source === "local" && !LOCAL.length) { statusEl.textContent = "No songs are set up yet. See the README for adding a Musixmatch key."; input.disabled = true; return; }
-    await start("daily");
-    if (!store.get("vs-seen")) { store.set("vs-seen", 1); $("help").showModal(); }
-  })();
+  if (SONGS.length < ROUNDS) { $("progress").textContent = "No songs are loaded yet."; return; }
+  start("daily");
+  if (!store.get("tt-seen")) { store.set("tt-seen", 1); $("help").showModal(); }
 })();
