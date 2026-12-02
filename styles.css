@@ -5,7 +5,9 @@ header{text-align:center;padding:24px 0 8px}
 .logo{display:flex;align-items:center;justify-content:center;gap:12px}
 h1{margin:0;font-size:clamp(2rem,6vw,3rem);font-family:Georgia,serif;letter-spacing:.01em}
 h1 span{color:var(--accent)}
-.vinyl{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--label) 0 22%,#0b0a0c 23% 26%,#1a171c 27% 45%,#0b0a0c 46% 48%,#1a171c 49%);border:2px solid #000;animation:spin 6s linear infinite}
+.vinyl{width:44px;height:44px;border-radius:50%;position:relative;background:radial-gradient(circle,var(--label) 0 22%,#0b0a0c 23% 26%,#1a171c 27% 45%,#0b0a0c 46% 48%,#1a171c 49%);border:2px solid #000;animation:spin 6s linear infinite}
+/* two-tone label so the spinning is visible (a plain round record looks still) */
+.vinyl::after{content:"";position:absolute;inset:27%;border-radius:50%;background:radial-gradient(circle,#161218 0 14%,transparent 15%),conic-gradient(#d8b98a 0 25%,#b8925c 25% 50%,#d8b98a 50% 75%,#b8925c 75%)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.vinyl{animation:none}}
 .sub{margin:.4rem 0 1rem;color:var(--mute)}
