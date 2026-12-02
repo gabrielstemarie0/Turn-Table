@@ -1,6 +1,7 @@
 import json,os,re
 ms=json.load(open("matches.json")); yr=json.load(open("years_itunes.json"))
 pv=json.load(open("previews.json")) if os.path.exists("previews.json") else {}
+ar=json.load(open("art.json")) if os.path.exists("art.json") else {}
 # hand corrections where the lookup picked up a mislabeled compilation
 OVERRIDES={"Have You Ever Seen The Rain":1970}
 out=[];skipped=0
@@ -13,6 +14,7 @@ for m in ms:
     title=re.sub(r"\s+"," ",m["title"]).strip()
     y=OVERRIDES.get(title,y)
     p=pv.get(m["spotify_name"]); p=p if isinstance(p,str) and p.startswith("https://") else ""
-    out.append([title,m["artist"],y,round(m["streams"]/1e6),round(m["views"]/1e6),p])
-open("../data.js","w").write("// [title, artist, release year, Spotify streams (millions), YouTube views (millions), 30s preview URL]\n// Streams and views: all-time totals from kworb.net, rounded. Years: Apple iTunes Search (earliest matching release).\nwindow.TURNTABLE="+json.dumps(out,ensure_ascii=False,separators=(",",":"))+";\n")
-print(len(out),"songs written,",sum(1 for r in out if r[5]),"with previews;",skipped,"skipped (no usable year)")
+    a=ar.get(m["spotify_name"]); a=a if isinstance(a,str) and a.startswith("https://") else ""
+    out.append([title,m["artist"],y,round(m["streams"]/1e6),round(m["views"]/1e6),p,a])
+open("../data.js","w").write("// [title, artist, release year, Spotify streams (millions), YouTube views (millions), 30s preview URL, album artwork URL]\n// Streams and views: all-time totals from kworb.net, rounded. Years: Apple iTunes Search (earliest matching release).\nwindow.TURNTABLE="+json.dumps(out,ensure_ascii=False,separators=(",",":"))+";\n")
+print(len(out),"songs written,",sum(1 for r in out if r[5]),"with previews,",sum(1 for r in out if r[6]),"with cover art;",skipped,"skipped (no usable year)")

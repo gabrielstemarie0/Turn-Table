@@ -1,6 +1,8 @@
 (() => {
-  // SONGS: [title, artist, year, spotifyStreams (millions), youtubeViews (millions), previewUrl]
-  const SONGS = (window.TURNTABLE || []).map(([title, artist, year, streams, views, preview]) => ({ title, artist, year, streams: streams * 1e6, views: views * 1e6, preview: preview || "" }));
+  // SONGS: [title, artist, year, spotifyStreams (millions), youtubeViews (millions), previewUrl, artworkUrl]
+  const SONGS = (window.TURNTABLE || []).map(([title, artist, year, streams, views, preview, art]) => ({ title, artist, year, streams: streams * 1e6, views: views * 1e6, preview: preview || "", art: art || "" }));
+  // cover art: a bundled copy if the page has one (window.TT_ART), otherwise Apple's artwork URL at the size asked for
+  const coverSrc = (s, size = 400) => (window.TT_ART && window.TT_ART[s.title + "|" + s.artist]) || (s.art ? s.art.replace(/\/\d+x\d+bb\./, `/${size}x${size}bb.`) : "");
   const ROUNDS = 5, PER_METRIC = 1000;
   const THIS_YEAR = new Date().getFullYear(), MIN_YEAR = 1950;
   const LOG_MIN = 8, LOG_SPAN = 2; // sliders run 10^8 (100M) to 10^10 (10B)
@@ -75,6 +77,11 @@
     const s = songs[round]; revealed = false;
     $("label-num").textContent = round + 1; drawDots();
     const rec = $("record"); rec.className = "record" + (animate ? " drop" : "");
+    const img = $("cover-img"), src = coverSrc(s);
+    $("cover").className = "cover" + (animate ? " drop" : "");
+    $("cover").setAttribute("role", "img"); $("cover").setAttribute("aria-label", `Album cover for ${s.title} by ${s.artist}`);
+    img.hidden = !src; img.onerror = () => { img.hidden = true; }; img.onload = () => { img.hidden = false; };
+    if (src) img.src = src; else img.removeAttribute("src");
     $("arm").classList.remove("down"); setTimeout(() => $("arm").classList.add("down"), animate ? 500 : 60);
     $("round").hidden = false; $("end").hidden = true; $("reveal").hidden = true;
     $("guess-form").hidden = false;
@@ -141,7 +148,9 @@
     const ol = $("end-list"); ol.innerHTML = "";
     results.forEach((r, i) => {
       const li = document.createElement("li"), s = songs[i];
-      const a = document.createElement("span"); a.textContent = `${s.title} - ${s.artist}`;
+      const a = document.createElement("span"); a.className = "t";
+      const th = coverSrc(s, 100); if (th) { const im = document.createElement("img"); im.src = th; im.alt = ""; im.onerror = () => im.remove(); a.appendChild(im); }
+      const nm = document.createElement("span"); nm.textContent = `${s.title} - ${s.artist}`; a.appendChild(nm);
       const b = document.createElement("span"); b.textContent = `${dot(r.pts.year)}${dot(r.pts.streams)}${dot(r.pts.views)} ${total(r).toLocaleString()}`;
       li.append(a, b); ol.appendChild(li);
     });
@@ -213,7 +222,7 @@
   $("next").addEventListener("click", async () => {
     if (turning) return; turning = true; stopAudio();
     if (round + 1 >= ROUNDS) { round++; turning = false; return showEnd(); }
-    $("platter").classList.add("turning"); $("record").className = "record eject";
+    $("platter").classList.add("turning"); $("record").className = "record eject"; $("cover").className = "cover eject";
     await wait(450); round++; showRound(true);
     await wait(500); $("platter").classList.remove("turning"); turning = false;
   });

@@ -102,3 +102,20 @@ body.ending{overflow:hidden}
 #stats-list{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:10px 0}
 #stats-list dt{color:var(--mute)}#stats-list dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.big-record{animation:none}}
+
+/* ---- album cover as a picture-disc beside the turntable ---- */
+.cover{position:absolute;width:42%;aspect-ratio:1;right:-8%;bottom:-13%;z-index:2;filter:drop-shadow(0 10px 14px #0007)}
+.cover-disc{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#d8b98a 0 20%,#3a2517 21%);border:3px solid #0b0a0d;animation:spin 26s linear infinite}
+.cover-disc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover-disc img[hidden]{display:none}
+.cover-rings{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#0000 0 5px,#0000002e 5px 6px),conic-gradient(from 30deg,#fff0 0 10%,#ffffff30 14%,#fff0 20% 52%,#ffffff26 64%,#fff0 72%)}
+.cover-hole{position:absolute;left:50%;top:50%;width:9%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#e6d7bb;box-shadow:0 0 0 3px #0b0a0dcc,inset 0 0 3px #0008}
+.cover.drop{animation:coverin .6s cubic-bezier(.2,.8,.3,1) both}
+.cover.eject{animation:coverout .45s ease-in both}
+@keyframes coverin{from{transform:translateX(70%) scale(.5) rotate(90deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes coverout{to{transform:translateX(70%) scale(.5) rotate(120deg);opacity:0}}
+@media(min-width:760px){.deck{margin-right:auto}.cover{width:46%;right:-58%;bottom:auto;top:27%}}
+@media(prefers-reduced-motion:reduce){.cover-disc,.cover.drop,.cover.eject{animation:none}}
+#end-list li{align-items:center}
+#end-list img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;border:2px solid #0b0a0d}
+#end-list .t{display:flex;align-items:center;gap:10px;min-width:0}
