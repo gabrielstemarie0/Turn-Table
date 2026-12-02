@@ -1,6 +1,6 @@
 # Turn Table
 
-A daily music guessing game on a turntable. Five songs a day: guess each song's **release year**, **Spotify streams** and **YouTube views**. Each question is worth up to 1,000 points (15,000 a day) and the score drops with how far off you are, measured as a share of the slider's range. After you lock in a guess you can play a 30-second preview from the centre of the record.
+A daily music guessing game on a turntable. Five songs a day: guess each song's **release year**, **Spotify streams** and **YouTube views**. Each question is worth up to 1,000 points (15,000 a day) and the score drops with how far off you are, measured as a share of the slider's range. At any point you can tap the play button in the centre of the record to hear a 30-second preview, and the album cover sits beside the turntable as a picture-disc.
 
 Plain HTML, CSS and JavaScript. No build step.
 

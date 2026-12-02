@@ -85,6 +85,7 @@
     $("arm").classList.remove("down"); setTimeout(() => $("arm").classList.add("down"), animate ? 500 : 60);
     $("round").hidden = false; $("end").hidden = true; $("reveal").hidden = true;
     $("guess-form").hidden = false;
+    offerPreview(s);
     $("progress").textContent = `Song ${round + 1} of ${ROUNDS}`;
     $("song-title").textContent = s.title; $("song-artist").textContent = s.artist;
     const y = $("year"); y.min = MIN_YEAR; y.max = THIS_YEAR; y.value = Math.round((MIN_YEAR + THIS_YEAR) / 2);
@@ -102,7 +103,7 @@
     const g = { year: +$("year").value, streams: fromSlider(+$("streams").value), views: fromSlider(+$("views").value) };
     const pts = { year: scoreYear(g.year, s.year), streams: scoreLog(g.streams, s.streams), views: scoreLog(g.views, s.views) };
     results.push({ g, pts }); saveDaily();
-    $("arm").classList.remove("down"); $("record").classList.add("fast"); setTimeout(() => $("record").classList.remove("fast"), 700);
+    $("record").classList.add("fast"); setTimeout(() => $("record").classList.remove("fast"), 700);
     $("guess-form").hidden = true; $("reveal").hidden = false;
     const rows = [["Year", g.year, s.year, pts.year], ["Spotify streams", fmt(g.streams), fmt(s.streams), pts.streams], ["YouTube views", fmt(g.views), fmt(s.views), pts.views]];
     $("reveal-rows").innerHTML = "";
@@ -117,7 +118,7 @@
     $("listen-sp").href = "https://open.spotify.com/search/" + q;
     $("listen-yt").href = "https://www.youtube.com/results?search_query=" + q;
     $("next").textContent = round === ROUNDS - 1 ? "See results" : "Next song";
-    offerPreview(s);
+    if (!audio || audio.paused) $("arm").classList.remove("down");
   }
 
   const total = (r) => r.pts.year + r.pts.streams + r.pts.views;
@@ -164,7 +165,7 @@
   function setPlaying(on) {
     playBtn.innerHTML = on ? "&#10074;&#10074;" : "&#9654;";
     playBtn.setAttribute("aria-label", (on ? "Pause" : "Play") + " preview of " + (songs[round] ? songs[round].title : "the song"));
-    $("arm").classList.toggle("down", on);
+    $("arm").classList.toggle("down", on || !revealed); // needle stays down while you guess, and while a preview plays
   }
   function stopAudio() {
     if (audio) { audio.pause(); audio.src = ""; audio = null; }
@@ -172,10 +173,10 @@
   }
   function offerPreview(s) {
     stopAudio();
-    if (!s.preview) { $("audio-note").textContent = "No preview available for this song. Try the Spotify or YouTube buttons."; return; }
+    if (!s.preview) { $("audio-note").textContent = "No preview available for this song."; return; }
     playBtn.hidden = false; setPlaying(false);
     playBtn.classList.remove("pop"); void playBtn.offsetWidth; playBtn.classList.add("pop");
-    $("audio-note").textContent = "Tap the play button on the record to hear a 30-second preview.";
+    $("audio-note").textContent = "Tap play on the record to hear a 30-second preview.";
   }
   playBtn.addEventListener("click", async () => {
     const s = songs[round]; if (!s || !s.preview) return;
