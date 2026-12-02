@@ -55,7 +55,7 @@
     stopAudio(); mode = m; $("mode-btn").textContent = m === "daily" ? "Daily" : "Practice";
     const seed = m === "daily" ? hash("turntable-" + dayKey()) : Math.floor(Math.random() * 2 ** 31);
     songs = pick(seed).map((i) => SONGS[i]); results = []; round = 0; revealed = false;
-    $("end").hidden = true; $("again").hidden = m === "daily"; $("status").textContent = "";
+    $("end").hidden = true; document.body.classList.remove("ending"); clearInterval(cdTimer); $("status").textContent = "";
     if (m === "daily") {
       const sv = dayState();
       if (sv && sv.day === dayKey() && Array.isArray(sv.results)) results = sv.results.slice(0, ROUNDS);
@@ -116,10 +116,13 @@
   const total = (r) => r.pts.year + r.pts.streams + r.pts.views;
   function showEnd() {
     stopAudio();
-    $("round").hidden = true; $("end").hidden = false; $("progress").textContent = "";
+    $("round").hidden = true; $("end").hidden = false; $("progress").textContent = ""; document.body.classList.add("ending");
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
     $("end-title").textContent = sum >= max * 0.8 ? "Golden record" : sum >= max * 0.6 ? "Platinum" : sum >= max * 0.4 ? "Gold" : "Back to the crate";
     $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
+    $("again").textContent = mode === "daily" ? "Practice round" : "Play again"; $("daily-back").hidden = mode === "daily";
+    if (mode === "daily") recordDaily(sum);
+    startCountdown();
     const out = $("end-score"), fill = $("meter-fill"), pct = sum / max;
     const finalText = () => { out.textContent = ""; out.append(sum.toLocaleString(), " "); const m = document.createElement("small"); m.textContent = "/ " + max.toLocaleString(); out.appendChild(m); };
     out.setAttribute("aria-label", `${sum.toLocaleString()} out of ${max.toLocaleString()}`);
@@ -177,6 +180,35 @@
     else { audio.pause(); setPlaying(false); }
   });
 
+  // ---- countdown to the next daily + local stats ----
+  let cdTimer = null;
+  function startCountdown() {
+    clearInterval(cdTimer);
+    const el = $("countdown");
+    if (mode !== "daily") { el.textContent = "Practice round: it doesn't count toward your daily"; return; }
+    const tick = () => {
+      const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const s = Math.max(0, Math.floor((next - now) / 1000));
+      el.textContent = `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m ${String(s % 60).padStart(2, "0")}s until next daily`;
+    };
+    tick(); cdTimer = setInterval(tick, 1000);
+  }
+  const prevDayKey = () => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  function recordDaily(sum) {
+    const s = store.get("tt-stats") || { played: 0, total: 0, best: 0, streak: 0, bestStreak: 0, lastDay: "" };
+    if (s.lastDay === dayKey()) return; // already counted today (e.g. page reloaded)
+    s.played++; s.total += sum; s.best = Math.max(s.best, sum);
+    s.streak = s.lastDay === prevDayKey() ? s.streak + 1 : 1; s.bestStreak = Math.max(s.bestStreak, s.streak); s.lastDay = dayKey();
+    store.set("tt-stats", s);
+  }
+  function showStats() {
+    const s = store.get("tt-stats") || { played: 0, total: 0, best: 0, streak: 0, bestStreak: 0 };
+    const rows = [["Daily games played", s.played], ["Average score", s.played ? Math.round(s.total / s.played).toLocaleString() : "-"], ["Best score", s.best ? s.best.toLocaleString() : "-"], ["Current streak", s.streak + (s.streak === 1 ? " day" : " days")], ["Best streak", s.bestStreak + (s.bestStreak === 1 ? " day" : " days")]];
+    const dl = $("stats-list"); dl.innerHTML = "";
+    rows.forEach(([k, v]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); });
+    $("stats").showModal();
+  }
+
   let turning = false;
   $("next").addEventListener("click", async () => {
     if (turning) return; turning = true; stopAudio();
@@ -186,6 +218,9 @@
     await wait(500); $("platter").classList.remove("turning"); turning = false;
   });
   $("help-btn").addEventListener("click", () => $("help").showModal());
+  $("open-breakdown").addEventListener("click", () => $("breakdown").showModal());
+  $("open-stats").addEventListener("click", showStats);
+  $("daily-back").addEventListener("click", () => start("daily"));
   $("mode-btn").addEventListener("click", () => start(mode === "daily" ? "practice" : "daily"));
   $("again").addEventListener("click", () => start("practice"));
   $("share").addEventListener("click", async () => {
