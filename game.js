@@ -236,7 +236,7 @@
   $("share").addEventListener("click", async () => {
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
     const text = `Turn Table ${mode === "daily" ? dayKey() : "(practice)"} ${sum.toLocaleString()}/${max.toLocaleString()}\n` +
-      results.map((r) => dot(r.pts.year) + dot(r.pts.streams) + dot(r.pts.views)).join("\n");
+      results.map((r) => dot(r.pts.year) + dot(r.pts.streams) + dot(r.pts.views)).join("\n") + "\nthedailystation.com/turntable";
     try { await navigator.clipboard.writeText(text); $("status").textContent = "Copied!"; } catch { $("status").textContent = text; }
   });
 
