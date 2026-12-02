@@ -89,8 +89,8 @@
     offerPreview(s);
     $("progress").textContent = `Song ${round + 1} of ${ROUNDS}`;
     $("song-title").textContent = s.title; $("song-artist").textContent = s.artist;
-    const y = $("year"); y.min = MIN_YEAR; y.max = THIS_YEAR; y.value = Math.round((MIN_YEAR + THIS_YEAR) / 2);
-    $("streams").value = 500; $("views").value = 500; syncOutputs();
+    const y = $("year"); y.min = MIN_YEAR; y.max = THIS_YEAR; y.value = MIN_YEAR; // every slider starts at the far left
+    $("streams").value = 0; $("views").value = 0; syncOutputs();
   }
   function syncOutputs() {
     $("year-out").textContent = $("year").value;
