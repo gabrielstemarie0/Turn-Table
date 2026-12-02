@@ -54,7 +54,7 @@
   function saveDaily() { if (mode === "daily") store.set("tt-daily", { day: dayKey(), results }); }
 
   function start(m) {
-    stopAudio(); mode = m; $("mode-btn").textContent = m === "daily" ? "Daily" : "Practice";
+    stopAudio(); mode = m;
     const seed = m === "daily" ? hash("turntable-" + dayKey()) : Math.floor(Math.random() * 2 ** 31);
     songs = pick(seed).map((i) => SONGS[i]); results = []; round = 0; revealed = false;
     $("end").hidden = true; document.body.classList.remove("ending"); clearInterval(cdTimer); $("status").textContent = "";
@@ -76,15 +76,16 @@
   function showRound(animate) {
     const s = songs[round]; revealed = false;
     $("label-num").textContent = round + 1; drawDots();
-    const rec = $("record"); rec.className = "record" + (animate ? " drop" : "");
-    const img = $("cover-img"), src = coverSrc(s);
-    $("cover").className = "cover" + (animate ? " drop" : "");
-    $("cover").setAttribute("role", "img"); $("cover").setAttribute("aria-label", `Album cover for ${s.title} by ${s.artist}`);
-    img.hidden = !src; img.onerror = () => { img.hidden = true; }; img.onload = () => { img.hidden = false; };
+    const img = $("cover-img"), src = coverSrc(s), rec = $("record");
+    rec.className = "record" + (src ? " pic" : "") + (animate ? " drop" : "");
+    img.hidden = !src; img.onerror = () => { img.hidden = true; rec.classList.remove("pic"); }; img.onload = () => { img.hidden = false; rec.classList.add("pic"); };
     if (src) img.src = src; else img.removeAttribute("src");
     $("arm").classList.remove("down"); setTimeout(() => $("arm").classList.add("down"), animate ? 500 : 60);
     $("round").hidden = false; $("end").hidden = true; $("reveal").hidden = true;
     $("guess-form").hidden = false;
+    animId++; $("guess-form").classList.remove("revealing"); $("lock").hidden = false;
+    ["year", "streams", "views"].forEach((id) => $(id).removeAttribute("tabindex"));
+    document.querySelectorAll("#guess-form .pts-badge").forEach((b) => b.remove());
     offerPreview(s);
     $("progress").textContent = `Song ${round + 1} of ${ROUNDS}`;
     $("song-title").textContent = s.title; $("song-artist").textContent = s.artist;
@@ -97,14 +98,42 @@
     $("views-out").textContent = fmt(fromSlider(+$("views").value));
   }
 
-  function lock() {
-    if (revealed) return; revealed = true;
+  let animId = 0;
+  const toSlider = (n) => Math.max(0, Math.min(1000, ((Math.log10(n) - LOG_MIN) / LOG_SPAN) * 1000));
+  const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+  function tween(input, from, to, ms, onStep) {
+    return new Promise((res) => {
+      if (REDUCED) { input.value = to; onStep(1); return res(); }
+      const t0 = performance.now();
+      const step = (now) => { const k = Math.min(1, (now - t0) / ms), e = ease(k); input.value = from + (to - from) * e; onStep(e); if (k < 1) requestAnimationFrame(step); else res(); };
+      requestAnimationFrame(step);
+    });
+  }
+  async function lock() {
+    if (revealed) return; revealed = true; const my = ++animId;
     const s = songs[round];
     const g = { year: +$("year").value, streams: fromSlider(+$("streams").value), views: fromSlider(+$("views").value) };
     const pts = { year: scoreYear(g.year, s.year), streams: scoreLog(g.streams, s.streams), views: scoreLog(g.views, s.views) };
     results.push({ g, pts }); saveDaily();
     $("record").classList.add("fast"); setTimeout(() => $("record").classList.remove("fast"), 700);
-    $("guess-form").hidden = true; $("reveal").hidden = false;
+    const form = $("guess-form"); form.classList.add("revealing"); $("lock").hidden = true;
+    ["year", "streams", "views"].forEach((id) => $(id).setAttribute("tabindex", "-1"));
+    const yr = (v) => String(Math.round(v));
+    const steps = [
+      ["year", g.year, s.year, +$("year").value, s.year, yr, pts.year, true],
+      ["streams", g.streams, s.streams, +$("streams").value, toSlider(s.streams), fmt, pts.streams, false],
+      ["views", g.views, s.views, +$("views").value, toSlider(s.views), fmt, pts.views, false],
+    ];
+    for (const [id, gv, av, fromS, toS, f, p, linear] of steps) {
+      await tween($(id), fromS, toS, 1400, (e) => {
+        if (my !== animId) return;
+        const cur = linear ? gv + (av - gv) * e : Math.pow(10, Math.log10(gv) + (Math.log10(av) - Math.log10(gv)) * e);
+        $(id + "-out").textContent = `${f(gv)} → ${f(cur)}`;
+      });
+      if (my !== animId) return;
+      const b = document.createElement("span"); b.className = "pts-badge " + tone(p); b.textContent = "+" + p; $(id + "-out").after(b);
+      await wait(450); if (my !== animId) return;
+    }
     const rows = [["Year", g.year, s.year, pts.year], ["Spotify streams", fmt(g.streams), fmt(s.streams), pts.streams], ["YouTube views", fmt(g.views), fmt(s.views), pts.views]];
     $("reveal-rows").innerHTML = "";
     rows.forEach(([label, you, actual, p]) => {
@@ -113,7 +142,15 @@
       const td = document.createElement("td"); td.className = "pts " + tone(p); td.textContent = "+" + p; tr.appendChild(td);
       $("reveal-rows").appendChild(tr);
     });
-    $("round-total").textContent = `This song: ${pts.year + pts.streams + pts.views} of ${PER_METRIC * 3}`;
+    $("reveal").hidden = false;
+    const sum = pts.year + pts.streams + pts.views, rt = $("round-total"), t0 = performance.now();
+    const tick = (now) => {
+      if (my !== animId) return;
+      const k = REDUCED ? 1 : Math.min(1, (now - t0) / 1000);
+      rt.textContent = `Song ${round + 1} total: ${Math.round(sum * (1 - Math.pow(1 - k, 3))).toLocaleString()} / ${(PER_METRIC * 3).toLocaleString()}`;
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
     const q = encodeURIComponent(`${s.title} ${s.artist}`);
     $("listen-sp").href = "https://open.spotify.com/search/" + q;
     $("listen-yt").href = "https://www.youtube.com/results?search_query=" + q;
@@ -128,7 +165,6 @@
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
     $("end-title").textContent = sum >= max * 0.8 ? "Golden record" : sum >= max * 0.6 ? "Platinum" : sum >= max * 0.4 ? "Gold" : "Back to the crate";
     $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
-    $("again").textContent = mode === "daily" ? "Practice round" : "Play again"; $("daily-back").hidden = mode === "daily";
     if (mode === "daily") recordDaily(sum);
     startCountdown();
     const out = $("end-score"), fill = $("meter-fill"), pct = sum / max;
@@ -223,16 +259,12 @@
   $("next").addEventListener("click", async () => {
     if (turning) return; turning = true; stopAudio();
     if (round + 1 >= ROUNDS) { round++; turning = false; return showEnd(); }
-    $("platter").classList.add("turning"); $("record").className = "record eject"; $("cover").className = "cover eject";
+    $("platter").classList.add("turning"); $("record").classList.remove("drop", "fast"); $("record").classList.add("eject");
     await wait(450); round++; showRound(true);
     await wait(500); $("platter").classList.remove("turning"); turning = false;
   });
-  $("help-btn").addEventListener("click", () => $("help").showModal());
   $("open-breakdown").addEventListener("click", () => $("breakdown").showModal());
   $("open-stats").addEventListener("click", showStats);
-  $("daily-back").addEventListener("click", () => start("daily"));
-  $("mode-btn").addEventListener("click", () => start(mode === "daily" ? "practice" : "daily"));
-  $("again").addEventListener("click", () => start("practice"));
   $("share").addEventListener("click", async () => {
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
     const text = `Turn Table ${mode === "daily" ? dayKey() : "(practice)"} ${sum.toLocaleString()}/${max.toLocaleString()}\n` +
@@ -241,6 +273,8 @@
   });
 
   if (SONGS.length < ROUNDS) { $("progress").textContent = "No songs are loaded yet."; return; }
+  // one-time reset: clears saved daily progress once per player so everyone replays with the new design (same songs)
+  const RESET = "2026-12-02-redesign";
+  if (store.get("tt-reset") !== RESET) { try { localStorage.removeItem("tt-daily"); } catch {} store.set("tt-reset", RESET); }
   start("daily");
-  if (!store.get("tt-seen")) { store.set("tt-seen", 1); $("help").showModal(); }
 })();

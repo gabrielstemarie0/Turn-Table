@@ -6,33 +6,29 @@
 <title>Turn Table: guess the year, streams and views</title>
 <meta name="description" content="Five songs a day. Guess the release year, the Spotify streams and the YouTube views.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23161218'/%3E%3Ccircle cx='50' cy='50' r='16' fill='%23d8b98a'/%3E%3Ccircle cx='50' cy='50' r='3' fill='%23161218'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="origin"><a class="ds-back" href="https://thedailystation.com/originals" aria-label="Back to Station Originals"><span aria-hidden="true">&#9664; RETURN TO</span><span aria-hidden="true">STATION ORIGINALS</span></a></div>
 <header>
-  <div class="logo"><span class="vinyl" aria-hidden="true"></span><h1>Turn <span>Table</span></h1></div>
-  <p class="sub">Five songs. Guess the year, the Spotify streams and the YouTube views.</p>
-  <div class="bar">
-    <button id="help-btn" type="button">How to play</button>
-    <button id="mode-btn" type="button" title="Switch between the daily puzzle and random practice">Daily</button>
-  </div>
+  <div class="logo"><h1>Turn <span>Table</span></h1></div>
 </header>
 <main>
   <p id="progress" aria-live="polite"></p>
   <section id="round" hidden>
     <div class="deck">
       <div class="platter" id="platter" aria-hidden="true">
-        <div class="record" id="record"><div class="grooves"></div><div class="sheen"></div><div class="label"><span id="label-num">1</span></div></div>
+        <div class="record" id="record"><img id="cover-img" class="record-art" alt="" width="400" height="400" hidden><div class="grooves"></div><div class="sheen"></div><div class="label"><span id="label-num">1</span></div></div>
       </div>
       <div class="arm" id="arm" aria-hidden="true"><div class="arm-bar"></div><div class="arm-head"></div></div>
       <div class="knob" aria-hidden="true"></div>
       <button type="button" id="play" class="play" hidden aria-label="Play preview">&#9654;</button>
-      <div class="cover" id="cover"><div class="cover-disc" id="cover-disc"><img id="cover-img" alt="" width="400" height="400"><i class="cover-rings"></i><i class="cover-hole"></i></div></div>
     </div>
+    <div class="song ts-marquee" id="song"><h2 id="song-title"></h2><p id="song-artist"></p></div>
     <div id="dots" aria-hidden="true"></div>
     <p id="audio-note" class="fine" role="status"></p>
-    <div class="song"><h2 id="song-title"></h2><p id="song-artist"></p></div>
     <form id="guess-form">
       <div class="field">
         <label for="year">Release year <output id="year-out" for="year"></output></label>
@@ -72,8 +68,6 @@
       <h2 id="end-title"></h2>
       <p id="countdown"></p>
       <div class="pills">
-        <button id="again" type="button">Play again</button>
-        <button id="daily-back" type="button" hidden>Back to daily</button>
         <button id="open-breakdown" type="button">Breakdown</button>
         <button id="open-stats" type="button">Stats</button>
         <button id="share" type="button">Share results</button>
@@ -98,19 +92,6 @@
   <dl id="stats-list"></dl>
   <p class="fine">Saved on this device only. Daily games only.</p>
   <form method="dialog"><button>Close</button></form>
-</dialog>
-<dialog id="help">
-  <h2>How to play</h2>
-  <p>You get five songs a day. For each one, set three sliders and lock in your guess.</p>
-  <ul>
-    <li><b>Year</b>: the year the song first came out. The scale is 1950 to now, so a few years off still scores well.</li>
-    <li><b>Spotify streams</b> and <b>YouTube views</b>: use the sliders, which run from 100 million to 10 billion. Within 3% earns the full 1,000, being half or double the real number still earns about 60%, and being ten times off earns about 12%.</li>
-    <li>Each guess is worth up to 1,000 points, so a perfect day is 15,000.</li>
-    <li>Tap the play button on the record at any time to hear a 30-second preview of the song.</li>
-    <li>The daily songs change at midnight local time. Practice mode gives five random songs.</li>
-  </ul>
-  <p class="fine">Song previews are 30-second clips from Apple. Streams and views are all-time totals from kworb.net, rounded, and grow every day, so they may be out of date. Years come from MusicBrainz.</p>
-  <form method="dialog"><button>Got it</button></form>
 </dialog>
 <script src="data.js"></script>
 <script src="game.js"></script>
