@@ -142,7 +142,9 @@ label output{margin-left:auto;white-space:nowrap}
 .ds-back{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 8px;border-radius:9px;background:#fff;color:#1d2433;text-decoration:none;border:2px solid #1d2433;box-shadow:0 4px 10px rgba(0,0,0,.25);font:900 8.5px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:.05em;white-space:nowrap;flex:none}
 .ds-back span+span{font-size:10px;letter-spacing:.06em}
 .ds-back:hover,.ds-back:focus-visible{background:#f2b632}
-.origin{position:relative;z-index:3;width:100%;box-sizing:border-box;max-width:720px;margin:0 auto;padding:10px 0 0}
+.origin{position:absolute;z-index:60;top:13px;left:max(16px,calc(50% - 364px));margin:0;padding:0;pointer-events:none}
+.origin+*{padding-top:max(58px,var(--origin-gap,0px))}
+.origin .ds-back{pointer-events:auto}
 /* hand-off to the next Daily Station Original */
 .next{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;margin:16px auto 0;max-width:520px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;text-align:left;text-decoration:none;color:var(--ink);background:linear-gradient(90deg,rgba(138,90,50,.12),transparent),var(--panel)}
 .next:hover{border-color:var(--accent)}
