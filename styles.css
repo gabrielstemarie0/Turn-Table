@@ -171,8 +171,8 @@ label output{margin-left:auto;white-space:nowrap}
 .mdia{--bg:linear-gradient(90deg,#6cc8f2,#c6a4ff,#ffd9a0);--tx:#d7c3ff}
 .tier-you{position:absolute;top:-30px;left:0;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:#fbf3e4;color:#33231a;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;box-shadow:0 4px 14px #0008;z-index:2}
 .tier-you::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#fbf3e4}
-#end h2.t-gold{color:#f1c14d}#end h2.t-plat{color:#e4e8ef}#end h2.t-mplat{color:#c3cdea}#end h2.t-dia{color:#9fdcf8}#end h2.t-mdia{color:#d7c3ff}
-.tier-next{margin:0 0 8px;color:#e3cfae;font-size:.9rem;font-variant-numeric:tabular-nums}
+#end h2 .t-gold{color:#f1c14d}#end h2 .t-plat{color:#e4e8ef}#end h2 .t-mplat{color:#c3cdea}#end h2 .t-dia{color:#9fdcf8}#end h2 .t-mdia{color:#d7c3ff}
+#end h2{color:#f0d9a8}
 
 /* ---- reward discs: one per tier, earned at the end of a daily game and collected in Stats ---- */
 .disc{--d:64px;position:relative;width:var(--d);height:var(--d);flex:none;border-radius:50%;background:var(--metal);box-shadow:0 0 0 2px #0b0a0d,0 6px 14px #0008,inset 0 0 0 1px #ffffff66;isolation:isolate}

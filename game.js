@@ -202,9 +202,7 @@
   }
   function showReward(ti) {
     const box = $("reward"); box.innerHTML = "";
-    const t = TIERS[ti], cap = document.createElement("small");
-    cap.textContent = mode === "daily" ? `${t.name} disc added to your collection` : "Practice round: not added to your collection";
-    box.append(makeDisc(t), cap);
+    box.append(makeDisc(TIERS[ti]));
   }
   function buildTiers() {
     const row = $("tier-row"); row.innerHTML = "";
@@ -226,10 +224,11 @@
     stopAudio();
     $("round").hidden = true; $("end").hidden = false; $("progress").textContent = ""; document.body.classList.add("ending");
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
-    const ti = tierOf(sum), nextT = TIERS[ti + 1];
-    $("end-title").textContent = TIERS[ti].name; $("end-title").className = TIERS[ti].t;
+    const ti = tierOf(sum), title = $("end-title");
+    title.className = ""; title.textContent = "";
+    const nm = document.createElement("span"); nm.className = TIERS[ti].t; nm.textContent = TIERS[ti].name;
+    title.append(nm, mode === "daily" ? " disc collected" : " disc (practice round)");
     showReward(ti);
-    $("tier-next").textContent = nextT ? `Next tier: ${nextT.name} at ${nextT.min.toLocaleString()} (${(nextT.min - sum).toLocaleString()} to go)` : "Top tier. You can't go higher.";
     buildTiers();
     $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
     if (mode === "daily") recordDaily(sum);
