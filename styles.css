@@ -173,3 +173,33 @@ label output{margin-left:auto;white-space:nowrap}
 .tier-you::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#fbf3e4}
 #end h2.t-gold{color:#f1c14d}#end h2.t-plat{color:#e4e8ef}#end h2.t-mplat{color:#c3cdea}#end h2.t-dia{color:#9fdcf8}#end h2.t-mdia{color:#d7c3ff}
 .tier-next{margin:0 0 8px;color:#e3cfae;font-size:.9rem;font-variant-numeric:tabular-nums}
+
+/* ---- reward discs: one per tier, earned at the end of a daily game and collected in Stats ---- */
+.disc{--d:64px;position:relative;width:var(--d);height:var(--d);flex:none;border-radius:50%;background:var(--metal);box-shadow:0 0 0 2px #0b0a0d,0 6px 14px #0008,inset 0 0 0 1px #ffffff66;isolation:isolate}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,#0000 0 2.5%,#00000026 2.5% 3.4%);z-index:1}
+.disc::after{content:"";position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#0b0a0d 0 12%,var(--lab) 14%);box-shadow:0 0 0 2px #0b0a0d99;z-index:3}
+.disc .sh{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 25deg,#fff0 0 10%,#ffffff8c 15%,#fff0 22% 52%,#ffffff66 62%,#fff0 70%);z-index:2}
+.disc.gold{--metal:conic-gradient(from 30deg,#fff2b8,#d9a021 18%,#8a5a06 36%,#f6cf5b 55%,#b9800f 75%,#fff2b8);--lab:#7a4f05}
+.disc.plat{--metal:conic-gradient(from 30deg,#fff,#b9bfca 20%,#7c8492 38%,#eef1f6 58%,#9aa2b0 78%,#fff);--lab:#59606c}
+.disc.mplat{--metal:conic-gradient(from 30deg,#f2f6ff,#9fb0da 20%,#5f73a6 38%,#dfe7fa 58%,#8499c9 78%,#f2f6ff);--lab:#44558a;box-shadow:0 0 0 2px #0b0a0d,0 0 0 5px #a9b8e0,0 0 0 7px #0b0a0d,0 6px 14px #0008}
+.disc.dia{--metal:conic-gradient(from 10deg,#e8fbff,#6fcdf5 18%,#2a8fc4 36%,#bff0ff 55%,#4fb6e6 75%,#e8fbff);--lab:#14577a;box-shadow:0 0 0 2px #0b0a0d,0 0 18px 2px #6fcdf5aa,inset 0 0 0 1px #ffffff99}
+.disc.mdia{--metal:conic-gradient(from 0deg,#ff9ad5,#ffd9a0,#a6ffcb,#7cd6ff,#b79cff,#ff9ad5);--lab:#5b3aa6;box-shadow:0 0 0 2px #0b0a0d,0 0 22px 4px #c6a4ffcc,0 0 40px 8px #7cd6ff55,inset 0 0 0 1px #fff}
+.disc.mdia .sh{background:conic-gradient(from 0deg,#fff0 0 8%,#fffffff2 12%,#fff0 18% 40%,#ffffffb3 50%,#fff0 58% 80%,#ffffffd9 90%,#fff0);animation:spin 5s linear infinite}
+.disc.dia .sh{animation:spin 9s linear infinite}
+.disc .sp{position:absolute;width:26%;height:26%;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);z-index:4;filter:drop-shadow(0 0 4px #fff);animation:twinkle 2.2s ease-in-out infinite}
+.disc .sp.a{left:-8%;top:6%}.disc .sp.b{right:-10%;top:-6%;animation-delay:.7s;width:32%;height:32%}.disc .sp.c{right:2%;bottom:-8%;animation-delay:1.4s}.disc .sp.d{left:12%;bottom:-6%;animation-delay:1.9s;width:20%;height:20%}
+@keyframes twinkle{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.reward{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 6px;min-height:20px}
+.reward .disc{--d:clamp(92px,28vw,132px);animation:rewardin 1s cubic-bezier(.2,.9,.3,1.15) both}
+.reward .disc.mdia,.reward .disc.dia{animation:rewardin 1s cubic-bezier(.2,.9,.3,1.15) both}
+.reward small{color:#e3cfae;font-size:.82rem}
+@keyframes rewardin{from{transform:scale(.15) rotate(-400deg);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+.shelf-title{margin:14px 0 8px;font:700 .95rem Georgia,serif;color:var(--ink)}
+.shelf{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 4px;text-align:center;margin:0 0 6px}
+.shelf .slot{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.shelf .disc{--d:clamp(38px,11.5vw,50px)}
+.shelf .slot.none .disc{filter:grayscale(1) brightness(.75);opacity:.4;box-shadow:0 0 0 2px #0b0a0d}
+.shelf .slot.none .disc .sh,.shelf .slot.none .disc .sp{animation:none}
+.shelf b{font:800 1rem system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.shelf small{font:700 9px/1.1 system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mute);overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.disc .sh,.disc .sp,.reward .disc{animation:none}.disc .sp{opacity:.9;transform:scale(.8)}}

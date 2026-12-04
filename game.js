@@ -194,6 +194,18 @@
   }
 
   const total = (r) => r.pts.year + r.pts.streams + r.pts.views;
+  // A disc in the colour of a tier. Diamond and Multi-diamond get extra shine; Multi-diamond also twinkles.
+  function makeDisc(t) {
+    const d = document.createElement("div"); d.className = "disc " + t.cls; d.setAttribute("role", "img"); d.setAttribute("aria-label", t.name + " disc");
+    d.innerHTML = '<i class="sh"></i>' + (t.cls === "mdia" ? '<i class="sp a"></i><i class="sp b"></i><i class="sp c"></i><i class="sp d"></i>' : "");
+    return d;
+  }
+  function showReward(ti) {
+    const box = $("reward"); box.innerHTML = "";
+    const t = TIERS[ti], cap = document.createElement("small");
+    cap.textContent = mode === "daily" ? `${t.name} disc added to your collection` : "Practice round: not added to your collection";
+    box.append(makeDisc(t), cap);
+  }
   function buildTiers() {
     const row = $("tier-row"); row.innerHTML = "";
     TIERS.forEach((t) => {
@@ -216,6 +228,7 @@
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
     const ti = tierOf(sum), nextT = TIERS[ti + 1];
     $("end-title").textContent = TIERS[ti].name; $("end-title").className = TIERS[ti].t;
+    showReward(ti);
     $("tier-next").textContent = nextT ? `Next tier: ${nextT.name} at ${nextT.min.toLocaleString()} (${(nextT.min - sum).toLocaleString()} to go)` : "Top tier. You can't go higher.";
     buildTiers();
     $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
@@ -299,6 +312,7 @@
     const s = store.get("tt-stats") || { played: 0, total: 0, best: 0, streak: 0, bestStreak: 0, lastDay: "" };
     if (s.lastDay === dayKey()) return; // already counted today (e.g. page reloaded)
     s.played++; s.total += sum; s.best = Math.max(s.best, sum);
+    s.discs = s.discs || {}; const dk = TIERS[tierOf(sum)].cls; s.discs[dk] = (s.discs[dk] || 0) + 1; // lifetime disc tally
     s.streak = s.lastDay === prevDayKey() ? s.streak + 1 : 1; s.bestStreak = Math.max(s.bestStreak, s.streak); s.lastDay = dayKey();
     store.set("tt-stats", s);
   }
@@ -307,6 +321,13 @@
     const rows = [["Daily games played", s.played], ["Average score", s.played ? Math.round(s.total / s.played).toLocaleString() : "-"], ["Best score", s.best ? s.best.toLocaleString() : "-"], ["Current streak", s.streak + (s.streak === 1 ? " day" : " days")], ["Best streak", s.bestStreak + (s.bestStreak === 1 ? " day" : " days")]];
     const dl = $("stats-list"); dl.innerHTML = "";
     rows.forEach(([k, v]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); });
+    const shelf = $("disc-shelf"); shelf.innerHTML = "";
+    TIERS.forEach((t) => {
+      const n = (s.discs && s.discs[t.cls]) || 0, slot = document.createElement("div"); slot.className = "slot" + (n ? "" : " none");
+      const cnt = document.createElement("b"); cnt.textContent = "×" + n;
+      const nm = document.createElement("small"); nm.textContent = t.name;
+      slot.append(makeDisc(t), cnt, nm); shelf.appendChild(slot);
+    });
     $("stats").showModal();
   }
 
