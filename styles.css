@@ -205,3 +205,15 @@ label output{margin-left:auto;white-space:nowrap}
 .shelf b{font:800 1rem system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .shelf small{font:700 9px/1.1 system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:var(--mute);overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.disc .sh,.disc .sp,.reward .disc{animation:none}.disc .sp{opacity:.9;transform:scale(.8)}}
+/* short phones: tighten the end screen so the countdown always fits, and let it scroll if it ever does not */
+#end{overflow-y:auto}
+@media(max-height:720px){
+  .reward .disc{--d:78px}
+  .reward{margin:2px 0 8px}
+  #end-score{font-size:clamp(3rem,15vw,5rem);margin:4px 0}
+  .tiers{margin:30px 0 14px}
+  #end h2{font-size:1.15rem}
+  .pills button{padding:9px 15px}
+  .next{margin-top:8px}
+  #countdown{margin-top:8px}
+}
