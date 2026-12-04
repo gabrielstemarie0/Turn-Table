@@ -274,7 +274,7 @@
 
   if (SONGS.length < ROUNDS) { $("progress").textContent = "No songs are loaded yet."; return; }
   // one-time reset: clears saved daily progress once per player so everyone replays with the new design (same songs)
-  const RESET = "2026-12-02-redesign";
+  const RESET = "2026-12-04-songs";
   if (store.get("tt-reset") !== RESET) { try { localStorage.removeItem("tt-daily"); } catch {} store.set("tt-reset", RESET); }
   start("daily");
 })();
