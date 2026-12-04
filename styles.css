@@ -46,9 +46,10 @@ dialog::backdrop{background:#33231a99}
 .deck{position:relative;width:min(86vw,340px);aspect-ratio:1;margin:4px auto 10px;border-radius:22px;background:linear-gradient(145deg,#6d4a32,#3d281b);border:1px solid #2a1a10;box-shadow:0 18px 36px #3d281b55,inset 0 1px 0 #ffffff22;display:grid;place-items:center}
 .platter{width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#4a392d 0 60%,#32251c 61%);box-shadow:0 0 0 6px #24170f,0 0 0 7px #7b5a41,inset 0 0 18px #000;display:grid;place-items:center;transition:transform .9s cubic-bezier(.6,0,.25,1)}
 .platter.turning{transform:rotate(360deg)}
-.record{position:relative;width:94%;aspect-ratio:1;border-radius:50%;background:#0b0a0d;box-shadow:0 2px 10px #000c;animation:spin 3.2s linear infinite;display:grid;place-items:center}
-.record.fast{animation-duration:.5s}
-.record.drop{animation:drop .55s cubic-bezier(.2,.8,.3,1) both,spin 3.2s linear .55s infinite}
+.record{position:relative;width:94%;aspect-ratio:1;border-radius:50%;background:#0b0a0d;box-shadow:0 2px 10px #000c;animation:spin 3.2s linear infinite;animation-play-state:paused;display:grid;place-items:center}
+/* the disc only turns while a preview is playing (.spinning); pausing leaves it at its current angle */
+.record.spinning{animation-play-state:running}
+.record.drop{animation:drop .55s cubic-bezier(.2,.8,.3,1) both} /* game.js removes .drop when it ends, handing back to the (paused) spin */
 .record.eject{animation:eject .45s ease-in both}
 .record.still{animation:none}
 .grooves{position:absolute;inset:3%;border-radius:50%;background:repeating-radial-gradient(circle,#0b0a0d 0 2px,#17141b 2px 3px)}
@@ -67,7 +68,7 @@ dialog::backdrop{background:#33231a99}
 #dots i.now{opacity:1;box-shadow:0 0 0 2px var(--accent)}
 @keyframes drop{from{transform:translateY(-36%) scale(.55) rotate(-120deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes eject{to{transform:translateX(-90%) scale(.5) rotate(-300deg);opacity:0}}
-@media(prefers-reduced-motion:reduce){.record,.record.fast,.record.drop,.record.eject{animation:none}.platter,.platter.turning,.arm{transition:none}.platter.turning{transform:none}}
+@media(prefers-reduced-motion:reduce){.record,.record.drop,.record.eject{animation:none}.platter,.platter.turning,.arm{transition:none}.platter.turning{transform:none}}
 
 [hidden]{display:none!important}
 #end-list span:last-child{white-space:nowrap;text-align:right}

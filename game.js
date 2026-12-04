@@ -100,6 +100,7 @@
     $("label-num").textContent = round + 1; drawDots();
     const img = $("cover-img"), src = coverSrc(s), rec = $("record");
     rec.className = "record" + (src ? " pic" : "") + (animate ? " drop" : "");
+    if (animate) rec.addEventListener("animationend", () => rec.classList.remove("drop"), { once: true });
     img.hidden = !src; img.onerror = () => { img.hidden = true; rec.classList.remove("pic"); }; img.onload = () => { img.hidden = false; rec.classList.add("pic"); };
     if (src) img.src = src; else img.removeAttribute("src");
     $("arm").classList.remove("down"); setTimeout(() => $("arm").classList.add("down"), animate ? 500 : 60);
@@ -137,7 +138,6 @@
     const g = { year: +$("year").value, streams: fromSlider(+$("streams").value), views: fromSlider(+$("views").value) };
     const pts = { year: scoreYear(g.year, s.year), streams: scoreLog(g.streams, s.streams), views: scoreLog(g.views, s.views) };
     results.push({ g, pts }); saveDaily();
-    $("record").classList.add("fast"); setTimeout(() => $("record").classList.remove("fast"), 700);
     const form = $("guess-form"); form.classList.add("revealing"); $("lock").hidden = true;
     ["year", "streams", "views"].forEach((id) => $(id).setAttribute("tabindex", "-1"));
     const yr = (v) => String(Math.round(v));
@@ -223,6 +223,7 @@
   function setPlaying(on) {
     playBtn.innerHTML = on ? "&#10074;&#10074;" : "&#9654;";
     playBtn.setAttribute("aria-label", (on ? "Pause" : "Play") + " preview of " + (songs[round] ? songs[round].title : "the song"));
+    $("record").classList.toggle("spinning", on); // the disc turns only while a preview plays
     $("arm").classList.toggle("down", on || !revealed); // needle stays down while you guess, and while a preview plays
   }
   function stopAudio() {
@@ -281,7 +282,7 @@
   $("next").addEventListener("click", async () => {
     if (turning) return; turning = true; stopAudio();
     if (round + 1 >= ROUNDS) { round++; turning = false; return showEnd(); }
-    $("platter").classList.add("turning"); $("record").classList.remove("drop", "fast"); $("record").classList.add("eject");
+    $("platter").classList.add("turning"); $("record").classList.remove("drop", "spinning"); $("record").classList.add("eject");
     await wait(450); round++; showRound(true);
     await wait(500); $("platter").classList.remove("turning"); turning = false;
   });
