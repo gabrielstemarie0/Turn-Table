@@ -158,10 +158,11 @@ label output{margin-left:auto;white-space:nowrap}
 .tiers{position:relative;width:min(100%,540px);margin:34px 0 8px;padding:0 4px}
 .tier-row{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 .tier{position:relative;text-align:center}
-.tier i{display:block;position:relative;height:14px;border-radius:7px;background:#ffffff1f;overflow:hidden}
-.tier i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--f,0%);background:var(--bg);border-radius:7px}
+.tier i{display:grid;place-items:center;position:relative;height:24px;border-radius:12px;background:#ffffff1f;overflow:hidden;font-style:normal}
+.tier i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--f,0%);background:var(--bg);border-radius:12px}
+.tier i s{position:relative;z-index:1;text-decoration:none;font:800 10.5px/1 system-ui,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:#f3e4c6;opacity:.85}
+.tier i s.hi{position:absolute;inset:0;display:grid;place-items:center;color:#2a1a10;opacity:1;clip-path:inset(0 calc(100% - var(--f,0%)) 0 0)}
 .tier b{display:block;margin-top:7px;font:700 10.5px/1.15 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--tx);opacity:.55;overflow-wrap:anywhere}
-.tier small{display:block;margin-top:2px;font:600 10px/1 system-ui,sans-serif;color:#e3cfae;opacity:.7;font-variant-numeric:tabular-nums}
 .tier.reached b{opacity:1}
 .tier.here b{opacity:1;text-shadow:0 0 12px var(--tx)}
 .gold{--bg:linear-gradient(90deg,#c58a12,#f1c14d);--tx:#f1c14d}
@@ -171,7 +172,7 @@ label output{margin-left:auto;white-space:nowrap}
 .mdia{--bg:linear-gradient(90deg,#6cc8f2,#c6a4ff,#ffd9a0);--tx:#d7c3ff}
 .tier-you{position:absolute;top:-30px;left:0;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:#fbf3e4;color:#33231a;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;box-shadow:0 4px 14px #0008;z-index:2}
 .tier-you::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#fbf3e4}
-#end h2 .t-gold{color:#f1c14d}#end h2 .t-plat{color:#e4e8ef}#end h2 .t-mplat{color:#c3cdea}#end h2 .t-dia{color:#9fdcf8}#end h2 .t-mdia{color:#d7c3ff}
+#end h2.t-gold{color:#f1c14d}#end h2.t-plat{color:#e4e8ef}#end h2.t-mplat{color:#c3cdea}#end h2.t-dia{color:#9fdcf8}#end h2.t-mdia{color:#d7c3ff}
 #end h2{color:#f0d9a8}
 
 /* ---- reward discs: one per tier, earned at the end of a daily game and collected in Stats ---- */
@@ -189,7 +190,7 @@ label output{margin-left:auto;white-space:nowrap}
 .disc .sp{position:absolute;width:26%;height:26%;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);z-index:4;filter:drop-shadow(0 0 4px #fff);animation:twinkle 2.2s ease-in-out infinite}
 .disc .sp.a{left:-8%;top:6%}.disc .sp.b{right:-10%;top:-6%;animation-delay:.7s;width:32%;height:32%}.disc .sp.c{right:2%;bottom:-8%;animation-delay:1.4s}.disc .sp.d{left:12%;bottom:-6%;animation-delay:1.9s;width:20%;height:20%}
 @keyframes twinkle{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1) rotate(45deg);opacity:1}}
-.reward{display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 6px;min-height:20px}
+.reward{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 16px;min-height:20px}
 .reward .disc{--d:clamp(92px,28vw,132px);animation:rewardin 1s cubic-bezier(.2,.9,.3,1.15) both}
 .reward .disc.mdia,.reward .disc.dia{animation:rewardin 1s cubic-bezier(.2,.9,.3,1.15) both}
 .reward small{color:#e3cfae;font-size:.82rem}

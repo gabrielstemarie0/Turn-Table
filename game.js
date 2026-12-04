@@ -208,7 +208,10 @@
     const row = $("tier-row"); row.innerHTML = "";
     TIERS.forEach((t) => {
       const d = document.createElement("div"); d.className = "tier " + t.cls;
-      d.innerHTML = "<i></i><b></b><small></small>"; d.querySelector("b").textContent = t.name; d.querySelector("small").textContent = t.min.toLocaleString() + (t.min ? "+" : "");
+      // the range number sits inside the bar: light text on the empty part, dark text on the filled part
+      const num = t.min.toLocaleString() + (t.min ? "+" : "");
+      d.innerHTML = '<i><s class="lo"></s><s class="hi"></s></i><b></b>'; d.querySelector("b").textContent = t.name;
+      d.querySelectorAll("s").forEach((s) => (s.textContent = num));
       row.appendChild(d);
     });
   }
@@ -225,9 +228,8 @@
     $("round").hidden = true; $("end").hidden = false; $("progress").textContent = ""; document.body.classList.add("ending");
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
     const ti = tierOf(sum), title = $("end-title");
-    title.className = ""; title.textContent = "";
-    const nm = document.createElement("span"); nm.className = TIERS[ti].t; nm.textContent = TIERS[ti].name;
-    title.append(nm, mode === "daily" ? " disc collected" : " disc (practice round)");
+    title.className = TIERS[ti].t; // the whole line takes the disc's colour
+    title.textContent = TIERS[ti].name + (mode === "daily" ? " disc collected" : " disc (practice round)");
     showReward(ti);
     buildTiers();
     $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
