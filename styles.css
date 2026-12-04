@@ -153,3 +153,23 @@ label output{margin-left:auto;white-space:nowrap}
 .next-n{grid-column:1;font-size:16px;font-weight:700}
 .next-d{grid-column:1;font-size:12.5px;color:var(--mute)}
 .next-go{grid-column:2;grid-row:1/4;font-size:20px;color:var(--accent)}
+
+/* ---- score tiers: Gold, Platinum, Multi-platinum, Diamond, Multi-diamond ---- */
+.tiers{position:relative;width:min(100%,540px);margin:34px 0 8px;padding:0 4px}
+.tier-row{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tier{position:relative;text-align:center}
+.tier i{display:block;position:relative;height:14px;border-radius:7px;background:#ffffff1f;overflow:hidden}
+.tier i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--f,0%);background:var(--bg);border-radius:7px}
+.tier b{display:block;margin-top:7px;font:700 10.5px/1.15 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--tx);opacity:.55;overflow-wrap:anywhere}
+.tier small{display:block;margin-top:2px;font:600 10px/1 system-ui,sans-serif;color:#e3cfae;opacity:.7;font-variant-numeric:tabular-nums}
+.tier.reached b{opacity:1}
+.tier.here b{opacity:1;text-shadow:0 0 12px var(--tx)}
+.gold{--bg:linear-gradient(90deg,#c58a12,#f1c14d);--tx:#f1c14d}
+.plat{--bg:linear-gradient(90deg,#aeb4bf,#eef1f6);--tx:#e4e8ef}
+.mplat{--bg:linear-gradient(90deg,#8fa0c9,#d3dcf2);--tx:#c3cdea}
+.dia{--bg:linear-gradient(90deg,#52b8e8,#aee6fb);--tx:#9fdcf8}
+.mdia{--bg:linear-gradient(90deg,#6cc8f2,#c6a4ff,#ffd9a0);--tx:#d7c3ff}
+.tier-you{position:absolute;top:-30px;left:0;transform:translateX(-50%);padding:3px 9px;border-radius:999px;background:#fbf3e4;color:#33231a;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;box-shadow:0 4px 14px #0008;z-index:2}
+.tier-you::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;transform:translateX(-50%) rotate(45deg);background:#fbf3e4}
+#end h2.t-gold{color:#f1c14d}#end h2.t-plat{color:#e4e8ef}#end h2.t-mplat{color:#c3cdea}#end h2.t-dia{color:#9fdcf8}#end h2.t-mdia{color:#d7c3ff}
+.tier-next{margin:0 0 8px;color:#e3cfae;font-size:.9rem;font-variant-numeric:tabular-nums}

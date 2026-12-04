@@ -27,6 +27,19 @@
   const tone = (p) => (p >= 800 ? "g" : p >= 400 ? "m" : "b");
   const dot = (p) => (p >= 800 ? "🟩" : p >= 400 ? "🟨" : "🟥");
 
+  // ---- score tiers (cutoffs set from a simulation of casual to expert players; see the README) ----
+  const MAX_SCORE = ROUNDS * PER_METRIC * 3;
+  const TIERS = [
+    { name: "Gold", min: 0, cls: "gold", t: "t-gold" },
+    { name: "Platinum", min: 9000, cls: "plat", t: "t-plat" },
+    { name: "Multi-platinum", min: 10500, cls: "mplat", t: "t-mplat" },
+    { name: "Diamond", min: 12000, cls: "dia", t: "t-dia" },
+    { name: "Multi-diamond", min: 13000, cls: "mdia", t: "t-mdia" },
+  ];
+  const tierOf = (s) => TIERS.reduce((best, t, i) => (s >= t.min ? i : best), 0);
+  // each tier gets an equal fifth of the bar, and a score sits at its place inside its own tier
+  const tierPos = (s) => { const i = tierOf(s), lo = TIERS[i].min, hi = i < TIERS.length - 1 ? TIERS[i + 1].min : MAX_SCORE; return (i + Math.min(1, (s - lo) / (hi - lo))) / TIERS.length; };
+
   // ---- picking five songs ----
   function pick(seed, skip = new Set()) {
     const r = rng(seed);
@@ -181,28 +194,47 @@
   }
 
   const total = (r) => r.pts.year + r.pts.streams + r.pts.views;
+  function buildTiers() {
+    const row = $("tier-row"); row.innerHTML = "";
+    TIERS.forEach((t) => {
+      const d = document.createElement("div"); d.className = "tier " + t.cls;
+      d.innerHTML = "<i></i><b></b><small></small>"; d.querySelector("b").textContent = t.name; d.querySelector("small").textContent = t.min.toLocaleString() + (t.min ? "+" : "");
+      row.appendChild(d);
+    });
+  }
+  function drawTiers(score) {
+    const pos = tierPos(score), cur = tierOf(score);
+    [...$("tier-row").children].forEach((d, i) => {
+      d.style.setProperty("--f", Math.max(0, Math.min(1, pos * TIERS.length - i)) * 100 + "%");
+      d.classList.toggle("reached", i <= cur); d.classList.toggle("here", i === cur);
+    });
+    $("tier-you").style.left = Math.min(92, Math.max(8, pos * 100)) + "%"; // keep the bubble on screen at the ends
+  }
   function showEnd() {
     stopAudio();
     $("round").hidden = true; $("end").hidden = false; $("progress").textContent = ""; document.body.classList.add("ending");
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
-    $("end-title").textContent = sum >= max * 0.8 ? "Golden record" : sum >= max * 0.6 ? "Platinum" : sum >= max * 0.4 ? "Gold" : "Back to the crate";
+    const ti = tierOf(sum), nextT = TIERS[ti + 1];
+    $("end-title").textContent = TIERS[ti].name; $("end-title").className = TIERS[ti].t;
+    $("tier-next").textContent = nextT ? `Next tier: ${nextT.name} at ${nextT.min.toLocaleString()} (${(nextT.min - sum).toLocaleString()} to go)` : "Top tier. You can't go higher.";
+    buildTiers();
     $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
     if (mode === "daily") recordDaily(sum);
     startCountdown();
-    const out = $("end-score"), fill = $("meter-fill"), pct = sum / max;
+    const out = $("end-score");
     const finalText = () => { out.textContent = ""; out.append(sum.toLocaleString(), " "); const m = document.createElement("small"); m.textContent = "/ " + max.toLocaleString(); out.appendChild(m); };
     out.setAttribute("aria-label", `${sum.toLocaleString()} out of ${max.toLocaleString()}`);
-    if (REDUCED || sum === 0) { finalText(); fill.style.width = pct * 100 + "%"; }
+    if (REDUCED || sum === 0) { finalText(); drawTiers(sum); }
     else {
       const t0 = performance.now(), dur = 1500;
       const step = (now) => {
         const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); // ease out
         out.textContent = ""; out.append(Math.round(sum * e).toLocaleString(), " ");
         const m = document.createElement("small"); m.textContent = "/ " + max.toLocaleString(); out.appendChild(m);
-        fill.style.width = pct * e * 100 + "%";
-        if (k < 1) requestAnimationFrame(step); else finalText();
+        drawTiers(Math.round(sum * e));
+        if (k < 1) requestAnimationFrame(step); else { finalText(); drawTiers(sum); }
       };
-      fill.style.width = "0%"; requestAnimationFrame(step);
+      drawTiers(0); requestAnimationFrame(step);
     }
     const ol = $("end-list"); ol.innerHTML = "";
     results.forEach((r, i) => {
@@ -290,7 +322,7 @@
   $("open-stats").addEventListener("click", showStats);
   $("share").addEventListener("click", async () => {
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
-    const text = `Turn Table ${mode === "daily" ? dayKey() : "(practice)"} ${sum.toLocaleString()}/${max.toLocaleString()}\n` +
+    const text = `Turn Table ${mode === "daily" ? dayKey() : "(practice)"} ${sum.toLocaleString()}/${max.toLocaleString()} · ${TIERS[tierOf(sum)].name}\n` +
       results.map((r) => dot(r.pts.year) + dot(r.pts.streams) + dot(r.pts.views)).join("\n") + "\nthedailystation.com/turntable";
     try { await navigator.clipboard.writeText(text); $("status").textContent = "Copied!"; } catch { $("status").textContent = text; }
   });
