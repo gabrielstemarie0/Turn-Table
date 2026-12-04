@@ -33,7 +33,7 @@
     { name: "Gold", min: 0, cls: "gold", t: "t-gold" },
     { name: "Platinum", min: 9000, cls: "plat", t: "t-plat" },
     { name: "Multi-platinum", min: 10500, cls: "mplat", t: "t-mplat" },
-    { name: "Diamond", min: 12000, cls: "dia", t: "t-dia" },
+    { name: "Diamond", min: 12500, cls: "dia", t: "t-dia" },
     { name: "Multi-diamond", min: 14000, cls: "mdia", t: "t-mdia" },
   ];
   const tierOf = (s) => TIERS.reduce((best, t, i) => (s >= t.min ? i : best), 0);
