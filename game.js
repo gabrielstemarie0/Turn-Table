@@ -28,7 +28,7 @@
   const dot = (p) => (p >= 800 ? "🟩" : p >= 400 ? "🟨" : "🟥");
 
   // ---- picking five songs ----
-  function pick(seed) {
+  function pick(seed, skip = new Set()) {
     const r = rng(seed);
     let best = null;
     for (let tries = 0; tries < 300; tries++) {
@@ -36,6 +36,7 @@
       for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
       const chosen = [], artists = new Set();
       for (const i of idx) {
+        if (skip.has(i)) continue;
         const a = SONGS[i].artist.toLowerCase();
         if (artists.has(a)) continue;
         artists.add(a); chosen.push(i);
@@ -48,6 +49,27 @@
     return best;
   }
 
+  // Daily songs never repeat inside a 30-day window. A day's five are picked from its date seed, skipping every song
+  // used on the 30 days before it. Days up to NOREPEAT_START keep the plain pick, so a day already in play doesn't change.
+  const NOREPEAT_DAYS = 30, NOREPEAT_START = new Date(2026, 11, 4);
+  const keyOf = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  // Days that were already played keep exactly the songs players saw (looked up by title, so list changes can't move them).
+  const PINNED = { "2026-12-4": ["BIRDS OF A FEATHER", "Livin' On A Prayer", "Wild Ones", "Clocks", "Ride"] };
+  const dayMemo = new Map();
+  function dailyPick(d) {
+    const key = keyOf(d);
+    if (!dayMemo.has(key) && PINNED[key]) {
+      const idx = PINNED[key].map((t) => SONGS.findIndex((s) => s.title === t)).filter((i) => i >= 0);
+      if (idx.length === ROUNDS) dayMemo.set(key, idx);
+    }
+    if (!dayMemo.has(key)) {
+      const skip = new Set();
+      if (d > NOREPEAT_START) for (let k = 1; k <= NOREPEAT_DAYS; k++) dailyPick(new Date(d.getFullYear(), d.getMonth(), d.getDate() - k)).forEach((i) => skip.add(i));
+      dayMemo.set(key, pick(hash("turntable-" + key), skip));
+    }
+    return dayMemo.get(key);
+  }
+
   // ---- state ----
   let mode = "daily", songs = [], results = [], round = 0, revealed = false;
   const dayState = () => store.get("tt-daily");
@@ -55,8 +77,8 @@
 
   function start(m) {
     stopAudio(); mode = m;
-    const seed = m === "daily" ? hash("turntable-" + dayKey()) : Math.floor(Math.random() * 2 ** 31);
-    songs = pick(seed).map((i) => SONGS[i]); results = []; round = 0; revealed = false;
+    const chosen = m === "daily" ? dailyPick(new Date()) : pick(Math.floor(Math.random() * 2 ** 31));
+    songs = chosen.map((i) => SONGS[i]); results = []; round = 0; revealed = false;
     $("end").hidden = true; document.body.classList.remove("ending"); clearInterval(cdTimer); $("status").textContent = "";
     if (m === "daily") {
       const sv = dayState();

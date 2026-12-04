@@ -19,5 +19,13 @@ for m in ms:
     p=pv.get(m["spotify_name"]); p=p if isinstance(p,str) and p.startswith("https://") else ""
     a=ar.get(m["spotify_name"]); a=a if isinstance(a,str) and a.startswith("https://") else ""
     out.append([title,m["artist"],y,round(m["streams"]/1e6),round(m["views"]/1e6),p,a])
+# One entry per song: the same song can sit under several Spotify tracks (single, album, remix). Keep the one with the most streams.
+best={}
+for r in out:
+    k=(r[0].lower(),r[1].lower())
+    if k not in best or r[3]>best[k][3]: best[k]=r
+dropped=len(out)-len(best)
+out=[r for r in out if best[(r[0].lower(),r[1].lower())] is r]
+print(dropped,"duplicate entries removed")
 open("../data.js","w").write("// [title, artist, release year, Spotify streams (millions), YouTube views (millions), 30s preview URL, album artwork URL]\n// Streams and views: all-time totals from kworb.net, rounded. Years: Apple iTunes Search (earliest matching release).\nwindow.TURNTABLE="+json.dumps(out,ensure_ascii=False,separators=(",",":"))+";\n")
 print(len(out),"songs written,",sum(1 for r in out if r[5]),"with previews,",sum(1 for r in out if r[6]),"with cover art;",skipped,"skipped (no usable year)")
