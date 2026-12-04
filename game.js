@@ -34,7 +34,7 @@
     { name: "Platinum", min: 9000, cls: "plat", t: "t-plat" },
     { name: "Multi-platinum", min: 10500, cls: "mplat", t: "t-mplat" },
     { name: "Diamond", min: 12000, cls: "dia", t: "t-dia" },
-    { name: "Multi-diamond", min: 13000, cls: "mdia", t: "t-mdia" },
+    { name: "Multi-diamond", min: 14000, cls: "mdia", t: "t-mdia" },
   ];
   const tierOf = (s) => TIERS.reduce((best, t, i) => (s >= t.min ? i : best), 0);
   // each tier gets an equal fifth of the bar, and a score sits at its place inside its own tier
