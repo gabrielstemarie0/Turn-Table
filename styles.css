@@ -84,7 +84,7 @@ dialog::backdrop{background:#33231a99}
 /* ---- end screen: full-screen score over a big spinning record ---- */
 body.ending{overflow:hidden}
 #end{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;color:#f6ecd9;background:radial-gradient(circle at 50% 38%,#7a5438,#3a2517 62%,#241509);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.end-bg{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.end-bg{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden}
 .big-record{position:relative;width:min(135vmin,980px);aspect-ratio:1;border-radius:50%;background:#0b0a0d;opacity:.5;animation:spin 48s linear infinite;box-shadow:0 0 0 2px #00000066,0 30px 80px #000a}
 .big-record .grooves{position:absolute;inset:2%;border-radius:50%;background:repeating-radial-gradient(circle,#0b0a0d 0 3px,#1b171c 3px 4px)}
 .big-record .sheen{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 8%,#ffffff2b 12%,#fff0 18% 50%,#ffffff22 62%,#fff0 70%)}
@@ -215,5 +215,11 @@ label output{margin-left:auto;white-space:nowrap}
   #end h2{font-size:1.15rem}
   .pills button{padding:9px 15px}
   .next{margin-top:8px}
-  #countdown{margin-top:8px}
+  #countdown{margin-top:6px;margin-bottom:0}
 }
+
+/* ---- how today's score compares ---- */
+.beaten{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:2px 0 10px;color:#e3cfae;font-weight:600}
+.beaten b{min-width:3.4ch;text-align:right;font:700 clamp(1.9rem,8.5vw,2.5rem)/1 Georgia,serif;color:#fbf3e4;font-variant-numeric:tabular-nums}
+.beaten.t-gold b{color:#f1c14d}.beaten.t-plat b{color:#e4e8ef}.beaten.t-mplat b{color:#c3cdea}.beaten.t-dia b{color:#9fdcf8}.beaten.t-mdia b{color:#d7c3ff}
+@media(max-height:720px){.beaten b{font-size:1.6rem}.beaten{margin:0 0 6px}.tiers{margin-top:26px}}

@@ -223,6 +223,56 @@
     });
     $("tier-you").style.left = Math.min(92, Math.max(8, pos * 100)) + "%"; // keep the bubble on screen at the ends
   }
+  // ---- how today's score compares ----
+  // The comparison pool is every score handed in today, topped up to POOL_MIN with seeded scores so the first player of the
+  // day still gets a real number. The seeded scores come from the day's own five songs, so everyone sees the same pool and a
+  // hard day gives lower ones. As real scores arrive the seeded ones fall away until none are left.
+  // SCORES_API: set to a URL that answers GET ?day=Y-M-D with {"scores":[...]} and accepts POST {day, score}. Empty = no server yet.
+  const POOL_MIN = 20, SCORES_API = "";
+  let lastBeaten = null;
+  const SKILL_MIX = [[0.15, 28, 1.1, -0.4], [0.30, 13, 0.55, 0], [0.30, 8, 0.40, 0], [0.17, 5, 0.28, 0], [0.08, 2.5, 0.15, 0]]; // share, year error, size error (powers of ten), lean
+  function seedScores(daySongs, key) {
+    const r = rng(hash("pool-" + key)), gauss = () => { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x)), out = [];
+    for (let i = 0; i < POOL_MIN; i++) {
+      let q = (i + 0.5) / POOL_MIN + (r() - 0.5) * 0.04, acc = 0, mix = SKILL_MIX[SKILL_MIX.length - 1];
+      for (const m of SKILL_MIX) { acc += m[0]; if (q <= acc) { mix = m; break; } }
+      const [, sy, sl, lean] = mix; let tot = 0;
+      for (const s of daySongs) {
+        tot += scoreYear(clamp(Math.round(s.year + gauss() * sy), MIN_YEAR, THIS_YEAR), s.year);
+        tot += scoreLog(clamp(s.streams * Math.pow(10, gauss() * sl + lean), 1e8, 1e10), s.streams);
+        tot += scoreLog(clamp(s.views * Math.pow(10, gauss() * sl * 1.15 + lean), 1e8, 1e10), s.views);
+      }
+      out.push(tot);
+    }
+    for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } // so dropping some drops a fair mix
+    return out;
+  }
+  async function todaysScores(key) {
+    if (!SCORES_API) return [];
+    try { const d = await (await fetch(`${SCORES_API}?day=${encodeURIComponent(key)}`)).json(); return (d.scores || []).filter((n) => Number.isFinite(n) && n >= 0 && n <= MAX_SCORE); } catch { return []; }
+  }
+  function submitScore(key, sum) {
+    store.set("tt-sub", { day: key, score: sum });
+    if (!SCORES_API) return;
+    try { fetch(SCORES_API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: key, score: sum }) }).catch(() => {}); } catch {}
+  }
+  const beatenPct = (sum, pool) => Math.round((100 * pool.reduce((n, s) => n + (s < sum ? 1 : s === sum ? 0.5 : 0), 0)) / pool.length);
+  async function showBeaten(sum, ti) {
+    const el = $("beaten"), num = $("beaten-num"); el.hidden = true; lastBeaten = null;
+    if (mode !== "daily") return;
+    const key = dayKey(), mine = store.get("tt-sub"), real = await todaysScores(key);
+    if (mine && mine.day === key) { const i = real.indexOf(mine.score); if (i >= 0) real.splice(i, 1); } // don't compare a score with itself
+    else submitScore(key, sum);
+    const pool = real.concat(seedScores(songs, key).slice(0, Math.max(0, POOL_MIN - real.length)));
+    const pct = beatenPct(sum, pool); lastBeaten = pct;
+    el.className = "beaten " + TIERS[ti].t; el.hidden = false;
+    if (REDUCED) { num.textContent = pct + "%"; return; }
+    const t0 = performance.now(), dur = 2800; num.textContent = "0%";
+    const step = (now) => { const k = Math.min(1, (now - t0) / dur); num.textContent = Math.round(pct * (1 - Math.pow(1 - k, 3))) + "%"; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
   function showEnd() {
     stopAudio();
     $("round").hidden = true; $("end").hidden = false; $("progress").textContent = ""; document.body.classList.add("ending");
@@ -231,6 +281,7 @@
     title.className = TIERS[ti].t; // the whole line takes the disc's colour
     title.textContent = TIERS[ti].name + (mode === "daily" ? " disc collected" : " disc (practice round)");
     showReward(ti);
+    showBeaten(sum, ti);
     buildTiers();
     $("end-kicker").textContent = mode === "daily" ? "Your daily score" : "Your practice score";
     if (mode === "daily") recordDaily(sum);
@@ -344,7 +395,7 @@
   $("open-stats").addEventListener("click", showStats);
   $("share").addEventListener("click", async () => {
     const sum = results.reduce((a, r) => a + total(r), 0), max = ROUNDS * PER_METRIC * 3;
-    const text = `Turn Table ${mode === "daily" ? dayKey() : "(practice)"} ${sum.toLocaleString()}/${max.toLocaleString()} · ${TIERS[tierOf(sum)].name}\n` +
+    const text = `Turn Table ${mode === "daily" ? dayKey() : "(practice)"} ${sum.toLocaleString()}/${max.toLocaleString()} · ${TIERS[tierOf(sum)].name}${lastBeaten != null ? ` · beat ${lastBeaten}% of today's scores` : ""}\n` +
       results.map((r) => dot(r.pts.year) + dot(r.pts.streams) + dot(r.pts.views)).join("\n") + "\nthedailystation.com/turntable";
     try { await navigator.clipboard.writeText(text); $("status").textContent = "Copied!"; } catch { $("status").textContent = text; }
   });
