@@ -144,7 +144,7 @@ label output{margin-left:auto;white-space:nowrap}
 .ds-back{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 8px;border-radius:9px;background:#fff;color:#1d2433;text-decoration:none;border:2px solid #1d2433;box-shadow:0 4px 10px rgba(0,0,0,.25);font:900 8.5px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:.05em;white-space:nowrap;flex:none}
 .ds-back span+span{font-size:10px;letter-spacing:.06em}
 .ds-back:hover,.ds-back:focus-visible{background:#f2b632}
-.origin{position:absolute;z-index:60;top:13px;left:max(16px,calc(50% - 364px));margin:0;padding:0;pointer-events:none}
+.origin{position:absolute;z-index:60;top:max(5px,env(safe-area-inset-top,0px));left:max(5px,env(safe-area-inset-left,0px));margin:0;padding:0;line-height:0;pointer-events:none} /* the very corner on every screen */
 .origin+*{padding-top:max(58px,var(--origin-gap,0px))}
 .origin .ds-back{pointer-events:auto}
 /* hand-off to the next Daily Station Original */
@@ -223,3 +223,7 @@ label output{margin-left:auto;white-space:nowrap}
 .beaten b{min-width:3.4ch;text-align:right;font:700 clamp(1.9rem,8.5vw,2.5rem)/1 Georgia,serif;color:#fbf3e4;font-variant-numeric:tabular-nums}
 .beaten.t-gold b{color:#f1c14d}.beaten.t-plat b{color:#e4e8ef}.beaten.t-mplat b{color:#c3cdea}.beaten.t-dia b{color:#9fdcf8}.beaten.t-mdia b{color:#d7c3ff}
 @media(max-height:720px){.beaten b{font-size:1.6rem}.beaten{margin:0 0 6px}.tiers{margin-top:26px}}
+
+/* short phones: keep the end screen's first line clear of the corner button */
+@media(max-height:700px){#end{padding-top:max(34px,env(safe-area-inset-top,0px))}}
+@media(max-height:600px){#end{padding-top:max(56px,env(safe-area-inset-top,0px))}}
